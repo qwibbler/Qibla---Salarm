@@ -36,8 +36,15 @@ class LocationManagerHelper(private val context: Context) {
         val providers = locationManager.getProviders(true)
         for (provider in providers) {
             val l = locationManager.getLastKnownLocation(provider) ?: continue
-            if (bestLocation == null || l.accuracy < bestLocation.accuracy || l.time > bestLocation.time) {
+            if (bestLocation == null) {
                 bestLocation = l
+            } else {
+                val timeDiff = l.time - bestLocation.time
+                if (timeDiff > 120_000) {
+                    bestLocation = l
+                } else if (timeDiff > -120_000 && l.accuracy < bestLocation.accuracy) {
+                    bestLocation = l
+                }
             }
         }
         return bestLocation

@@ -53,6 +53,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(QiblaUiState())
     val uiState: StateFlow<QiblaUiState> = _uiState.asStateFlow()
 
+    private var currentGpsRequestId = 0
+
     init {
         checkPermissionsState()
         loadSavedLocation()
@@ -66,6 +68,16 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     fun checkPermissionsState() {
         val hasPermission = locationManagerHelper.hasLocationPermission()
         _uiState.value = _uiState.value.copy(hasGpsPermission = hasPermission)
+    }
+
+    fun onPermissionGranted() {
+        checkPermissionsState()
+        if (_uiState.value.locationMode == QiblaUtils.LOCATION_MODE_AUTO ||
+            _uiState.value.latitude == null ||
+            _uiState.value.longitude == null
+        ) {
+            refreshLocationFromGps(force = false)
+        }
     }
 
     private fun observeSensors() {
@@ -126,18 +138,45 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
 
         if (saved != null) {
             updateLocationState(saved.first, saved.second, cityName, mode)
+            if (mode == QiblaUtils.LOCATION_MODE_AUTO && locationManagerHelper.hasLocationPermission()) {
+                refreshLocationFromGps(force = false)
+            }
         } else {
-            refreshLocationFromGps()
+            if (locationManagerHelper.hasLocationPermission()) {
+                refreshLocationFromGps(force = false)
+            }
         }
         refreshRecentLocations()
     }
 
-    fun refreshLocationFromGps() {
+    fun refreshLocationFromGps(force: Boolean = true) {
+        if (!force && _uiState.value.locationMode == QiblaUtils.LOCATION_MODE_MANUAL &&
+            _uiState.value.latitude != null && _uiState.value.longitude != null
+        ) {
+            return
+        }
+
+        val requestId = ++currentGpsRequestId
+
+        // Immediately update state with last known location if available so user gets instant feedback
+        val lastKnown = locationManagerHelper.getLastKnownLocation()
+        if (lastKnown != null) {
+            onGpsLocationRetrieved(lastKnown)
+        } else if (force) {
+            val gpsCityName = getApplication<Application>().getString(R.string.gps_location)
+            _uiState.value = _uiState.value.copy(
+                locationMode = QiblaUtils.LOCATION_MODE_AUTO,
+                cityName = gpsCityName
+            )
+        }
+
         _uiState.value = _uiState.value.copy(isDetectingLocation = true)
         locationManagerHelper.requestSingleUpdate { location ->
             _uiState.value = _uiState.value.copy(isDetectingLocation = false)
-            if (location != null) {
-                onGpsLocationRetrieved(location)
+            if (requestId == currentGpsRequestId && location != null) {
+                if (force || _uiState.value.locationMode != QiblaUtils.LOCATION_MODE_MANUAL) {
+                    onGpsLocationRetrieved(location)
+                }
             }
         }
     }
@@ -159,6 +198,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setManualLocation(latitude: Double, longitude: Double, cityName: String?) {
+        currentGpsRequestId++
         updateLocationState(latitude, longitude, cityName, QiblaUtils.LOCATION_MODE_MANUAL)
         saveLocationToPrefs(latitude, longitude, cityName, QiblaUtils.LOCATION_MODE_MANUAL)
         val name = cityName ?: String.format(Locale.getDefault(), "%.2f, %.2f", latitude, longitude)

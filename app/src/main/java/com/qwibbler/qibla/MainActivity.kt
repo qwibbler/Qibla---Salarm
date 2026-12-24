@@ -26,9 +26,10 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val granted = permissions.entries.any { it.value }
-        viewModel.checkPermissionsState()
         if (granted) {
-            viewModel.refreshLocationFromGps()
+            viewModel.onPermissionGranted()
+        } else {
+            viewModel.checkPermissionsState()
         }
     }
 
@@ -69,9 +70,8 @@ class MainActivity : ComponentActivity() {
                         offlineMaps = uiState.offlineMaps,
                         onDismissRequest = { viewModel.setShowLocationSettings(false) },
                         onUseCurrentLocation = {
-                            viewModel.setShowLocationSettings(false)
                             requestLocationPermissions()
-                            viewModel.refreshLocationFromGps()
+                            viewModel.refreshLocationFromGps(force = true)
                         },
                         onOpenSearchCity = {
                             viewModel.setShowCitySearch(true)
