@@ -233,8 +233,8 @@ fun MainCompassContent(
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_START -> if (uiState.isAdvancedMapMode) mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> if (uiState.isAdvancedMapMode) mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 Lifecycle.Event.ON_STOP -> mapView.onStop()
                 Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
@@ -254,6 +254,12 @@ fun MainCompassContent(
             mapView.onResume()
             mapView.requestLayout()
             mapView.invalidate()
+            mapView.getMapAsync { map ->
+                map.triggerRepaint()
+            }
+        } else {
+            mapView.onPause()
+            mapView.onStop()
         }
     }
 
