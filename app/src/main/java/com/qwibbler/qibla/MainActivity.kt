@@ -51,7 +51,12 @@ class MainActivity : ComponentActivity() {
                     onToggleMapMode = { viewModel.toggleAdvancedMapMode() },
                     onOpenLocationSettings = { viewModel.setShowLocationSettings(true) },
                     onReturnToCurrentLocation = { viewModel.returnToCurrentLocation() },
-                    onMapCenterChanged = { lat, lon -> viewModel.updateMapCenterCoordinates(lat, lon) },
+                    onMapCenterChanged = { lat, lon ->
+                        viewModel.updateMapCenterCoordinates(
+                            lat,
+                            lon
+                        )
+                    },
                     onRequestLocationPermission = { requestLocationPermissions() },
                     onSetMapOrientationOffset = { viewModel.setMapOrientationOffset(it) }
                 )
@@ -69,16 +74,17 @@ class MainActivity : ComponentActivity() {
                             viewModel.refreshLocationFromGps()
                         },
                         onOpenSearchCity = {
-                            viewModel.setShowLocationSettings(false)
                             viewModel.setShowCitySearch(true)
                         },
                         onOpenManualLocation = {
-                            viewModel.setShowLocationSettings(false)
                             viewModel.setShowManualLocationDialog(true)
                         },
                         onSelectRecentLocation = { recent ->
-                            viewModel.setManualLocation(recent.latitude, recent.longitude, recent.name)
-                            viewModel.setShowLocationSettings(false)
+                            viewModel.setManualLocation(
+                                recent.latitude,
+                                recent.longitude,
+                                recent.name
+                            )
                         },
                         onClearRecentLocations = {
                             viewModel.clearRecentLocations()
