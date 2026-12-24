@@ -62,8 +62,6 @@ class MainActivity : ComponentActivity() {
                         recentLocations = uiState.recentLocations,
                         hasGpsPermission = uiState.hasGpsPermission,
                         offlineMaps = uiState.offlineMaps,
-                        isDownloadingMap = uiState.isDownloadingMap,
-                        downloadProgress = uiState.downloadProgress,
                         onDismissRequest = { viewModel.setShowLocationSettings(false) },
                         onUseCurrentLocation = {
                             viewModel.setShowLocationSettings(false)
@@ -88,6 +86,15 @@ class MainActivity : ComponentActivity() {
                         onOpenDownloadMap = {
                             viewModel.setShowDownloadMapDialog(true)
                         },
+                        onPauseOfflineMap = { item ->
+                            viewModel.pauseOfflineMap(item)
+                        },
+                        onResumeOfflineMap = { item ->
+                            viewModel.resumeOfflineMap(item)
+                        },
+                        onCancelOfflineMap = { item ->
+                            viewModel.cancelOrDeleteOfflineMap(item)
+                        },
                         onDeleteOfflineMap = { item ->
                             viewModel.deleteOfflineMap(item)
                         },
@@ -103,10 +110,19 @@ class MainActivity : ComponentActivity() {
                         currentLongitude = uiState.longitude,
                         currentCityName = uiState.cityName,
                         recentLocations = uiState.recentLocations,
+                        offlineMaps = uiState.offlineMaps,
                         onDismissRequest = { viewModel.setShowDownloadMapDialog(false) },
-                        onLocationSelected = { lat, lon, name ->
-                            viewModel.setShowDownloadMapDialog(false)
+                        onDownloadMap = { lat, lon, name ->
                             viewModel.downloadMapForLocation(lat, lon, name)
+                        },
+                        onPauseDownload = { item ->
+                            viewModel.pauseOfflineMap(item)
+                        },
+                        onResumeDownload = { item ->
+                            viewModel.resumeOfflineMap(item)
+                        },
+                        onCancelDownload = { item ->
+                            viewModel.cancelOrDeleteOfflineMap(item)
                         }
                     )
                 }

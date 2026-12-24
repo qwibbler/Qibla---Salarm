@@ -1,6 +1,5 @@
 package com.qwibbler.qibla.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,11 +15,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -29,6 +33,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -50,10 +55,14 @@ import androidx.compose.ui.unit.dp
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.NominatimClient
 import com.qwibbler.qibla.data.OfflineCitiesRepository
+import com.qwibbler.qibla.data.OfflineMapItem
+import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.RecentLocation
 import com.qwibbler.qibla.data.SearchCityResult
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,8 +71,12 @@ fun DownloadMapDialog(
     currentLongitude: Double?,
     currentCityName: String?,
     recentLocations: List<RecentLocation>,
+    offlineMaps: List<OfflineMapItem>,
     onDismissRequest: () -> Unit,
-    onLocationSelected: (latitude: Double, longitude: Double, locationName: String) -> Unit
+    onDownloadMap: (latitude: Double, longitude: Double, locationName: String) -> Unit,
+    onPauseDownload: (OfflineMapItem) -> Unit,
+    onResumeDownload: (OfflineMapItem) -> Unit,
+    onCancelDownload: (OfflineMapItem) -> Unit
 ) {
     val context = LocalContext.current
     val repository = remember { OfflineCitiesRepository(context) }
@@ -83,6 +96,7 @@ fun DownloadMapDialog(
 
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
@@ -119,7 +133,7 @@ fun DownloadMapDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Current Location Button
+                // Current Location Card
                 if (currentLatitude != null && currentLongitude != null) {
                     val locationLabel = currentCityName ?: String.format(
                         Locale.getDefault(),
@@ -128,50 +142,38 @@ fun DownloadMapDialog(
                         currentLongitude
                     )
                     Surface(
-                        onClick = {
-                            onLocationSelected(currentLatitude, currentLongitude, locationLabel)
-                        },
                         shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.LocationOn,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.padding(8.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.LocationOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(R.string.use_current_location),
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Text(
-                                    text = locationLabel,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                            IconButton(
-                                onClick = {
-                                    onLocationSelected(
-                                        currentLatitude,
-                                        currentLongitude,
-                                        locationLabel
-                                    )
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Download,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
+
+                            CityDownloadItemRow(
+                                cityName = locationLabel,
+                                latitude = currentLatitude,
+                                longitude = currentLongitude,
+                                offlineMaps = offlineMaps,
+                                onDownloadMap = onDownloadMap,
+                                onPauseDownload = onPauseDownload,
+                                onResumeDownload = onResumeDownload,
+                                onCancelDownload = onCancelDownload
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -190,18 +192,42 @@ fun DownloadMapDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(recentLocations) { recent ->
+                            val matched = findMatchingOfflineMap(
+                                offlineMaps,
+                                recent.name,
+                                recent.latitude,
+                                recent.longitude
+                            )
                             SuggestionChip(
                                 onClick = {
-                                    onLocationSelected(
-                                        recent.latitude,
-                                        recent.longitude,
-                                        recent.name
-                                    )
+                                    if (matched == null) {
+                                        onDownloadMap(recent.latitude, recent.longitude, recent.name)
+                                    } else {
+                                        when (matched.state) {
+                                            OfflineMapState.DOWNLOADING -> onPauseDownload(matched)
+                                            OfflineMapState.PAUSED, OfflineMapState.ERROR -> onResumeDownload(matched)
+                                            OfflineMapState.COMPLETED -> {}
+                                        }
+                                    }
                                 },
-                                label = { Text(recent.name) },
+                                label = {
+                                    val text = if (matched != null && (matched.state == OfflineMapState.DOWNLOADING || matched.state == OfflineMapState.PAUSED)) {
+                                        "${recent.name} (${matched.progressPercent.toInt()}%)"
+                                    } else {
+                                        recent.name
+                                    }
+                                    Text(text)
+                                },
                                 icon = {
+                                    val iconVector = when {
+                                        matched == null -> Icons.Default.Download
+                                        matched.state == OfflineMapState.DOWNLOADING -> Icons.Default.PauseCircle
+                                        matched.state == OfflineMapState.PAUSED -> Icons.Default.PlayArrow
+                                        matched.state == OfflineMapState.COMPLETED -> Icons.Default.CheckCircle
+                                        else -> Icons.Default.Refresh
+                                    }
                                     Icon(
-                                        imageVector = Icons.Default.Download,
+                                        imageVector = iconVector,
                                         contentDescription = null,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -275,9 +301,9 @@ fun DownloadMapDialog(
                                 val lat = latText.toDoubleOrNull()
                                 val lon = lonText.toDoubleOrNull()
                                 if (lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0) {
-                                    val name =
-                                        String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
-                                    onLocationSelected(lat, lon, name)
+                                    val name = String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
+                                    onDownloadMap(lat, lon, name)
+                                    coordError = null
                                 } else {
                                     coordError = "Enter valid coordinates (-90 to 90, -180 to 180)"
                                 }
@@ -318,57 +344,20 @@ fun DownloadMapDialog(
                                 )
                             }
                             items(offlineResults) { city ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            val nameWithCountry =
-                                                if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
-                                            onLocationSelected(
-                                                city.latitude,
-                                                city.longitude,
-                                                nameWithCountry
-                                            )
-                                        }
-                                        .padding(vertical = 6.dp, horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = city.name,
-                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        )
-                                        if (city.country.isNotEmpty()) {
-                                            Text(
-                                                text = city.country,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-
-                                    IconButton(
-                                        onClick = {
-                                            val nameWithCountry =
-                                                if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
-                                            onLocationSelected(
-                                                city.latitude,
-                                                city.longitude,
-                                                nameWithCountry
-                                            )
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Download,
-                                            contentDescription = stringResource(R.string.download_map),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
+                                val nameWithCountry = if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
+                                CityDownloadItemRow(
+                                    cityName = city.name,
+                                    subtitle = if (city.country.isNotEmpty()) city.country else null,
+                                    latitude = city.latitude,
+                                    longitude = city.longitude,
+                                    offlineMaps = offlineMaps,
+                                    onDownloadMap = { lat, lon, _ ->
+                                        onDownloadMap(lat, lon, nameWithCountry)
+                                    },
+                                    onPauseDownload = onPauseDownload,
+                                    onResumeDownload = onResumeDownload,
+                                    onCancelDownload = onCancelDownload
+                                )
                                 HorizontalDivider()
                             }
                         }
@@ -424,53 +413,17 @@ fun DownloadMapDialog(
                                 )
                             }
                             items(onlineResults) { item ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            onLocationSelected(
-                                                item.latitude,
-                                                item.longitude,
-                                                item.cityName
-                                            )
-                                        }
-                                        .padding(vertical = 6.dp, horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(
-                                            text = item.cityName,
-                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        )
-                                        if (item.displayName.isNotEmpty()) {
-                                            Text(
-                                                text = item.displayName,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-
-                                    IconButton(
-                                        onClick = {
-                                            onLocationSelected(
-                                                item.latitude,
-                                                item.longitude,
-                                                item.cityName
-                                            )
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Download,
-                                            contentDescription = stringResource(R.string.download_map),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
+                                CityDownloadItemRow(
+                                    cityName = item.cityName,
+                                    subtitle = if (item.displayName.isNotEmpty()) item.displayName else null,
+                                    latitude = item.latitude,
+                                    longitude = item.longitude,
+                                    offlineMaps = offlineMaps,
+                                    onDownloadMap = onDownloadMap,
+                                    onPauseDownload = onPauseDownload,
+                                    onResumeDownload = onResumeDownload,
+                                    onCancelDownload = onCancelDownload
+                                )
                                 HorizontalDivider()
                             }
                         } else if (hasSearchedOnline && offlineResults.isEmpty()) {
@@ -487,5 +440,192 @@ fun DownloadMapDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CityDownloadItemRow(
+    cityName: String,
+    subtitle: String? = null,
+    latitude: Double,
+    longitude: Double,
+    offlineMaps: List<OfflineMapItem>,
+    onDownloadMap: (lat: Double, lon: Double, name: String) -> Unit,
+    onPauseDownload: (OfflineMapItem) -> Unit,
+    onResumeDownload: (OfflineMapItem) -> Unit,
+    onCancelDownload: (OfflineMapItem) -> Unit
+) {
+    val matchedItem = remember(offlineMaps, cityName, latitude, longitude) {
+        findMatchingOfflineMap(offlineMaps, cityName, latitude, longitude)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp, horizontal = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = cityName,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+                )
+                if (!subtitle.isNullOrEmpty()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (matchedItem == null) {
+                IconButton(
+                    onClick = { onDownloadMap(latitude, longitude, cityName) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = stringResource(R.string.download_map),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    when (matchedItem.state) {
+                        OfflineMapState.DOWNLOADING -> {
+                            IconButton(onClick = { onPauseDownload(matchedItem) }) {
+                                Icon(
+                                    imageVector = Icons.Default.PauseCircle,
+                                    contentDescription = "Pause",
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            IconButton(onClick = { onCancelDownload(matchedItem) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Cancel",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        OfflineMapState.PAUSED -> {
+                            IconButton(onClick = { onResumeDownload(matchedItem) }) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = "Resume",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(onClick = { onCancelDownload(matchedItem) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Cancel",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        OfflineMapState.COMPLETED -> {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Downloaded",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                            IconButton(onClick = { onCancelDownload(matchedItem) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Delete",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        OfflineMapState.ERROR -> {
+                            IconButton(onClick = { onResumeDownload(matchedItem) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = "Retry",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(onClick = { onCancelDownload(matchedItem) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Cancel",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (matchedItem != null) {
+            when (matchedItem.state) {
+                OfflineMapState.DOWNLOADING -> {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { (matchedItem.progressPercent / 100f).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Downloading (${matchedItem.progressPercent.toInt()}%)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                OfflineMapState.PAUSED -> {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { (matchedItem.progressPercent / 100f).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Paused (${matchedItem.progressPercent.toInt()}%)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                OfflineMapState.ERROR -> {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = matchedItem.errorMessage ?: "Download failed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                OfflineMapState.COMPLETED -> {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Downloaded (${matchedItem.completedTiles} tiles)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun findMatchingOfflineMap(
+    offlineMaps: List<OfflineMapItem>,
+    name: String,
+    lat: Double?,
+    lon: Double?
+): OfflineMapItem? {
+    return offlineMaps.firstOrNull { item ->
+        val nameMatch = item.name.equals(name, ignoreCase = true) ||
+                (name.isNotBlank() && item.name.contains(name, ignoreCase = true)) ||
+                (item.name.isNotBlank() && name.contains(item.name, ignoreCase = true))
+        val coordMatch = if (lat != null && lon != null && item.centerLat != null && item.centerLon != null) {
+            abs(item.centerLat - lat) < 0.05 && abs(item.centerLon - lon) < 0.05
+        } else false
+        nameMatch || coordMatch
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
@@ -21,6 +22,9 @@ import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -45,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.OfflineMapItem
+import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.RecentLocation
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,8 +59,6 @@ fun QiblaSettingsDialog(
     recentLocations: List<RecentLocation>,
     hasGpsPermission: Boolean,
     offlineMaps: List<OfflineMapItem>,
-    isDownloadingMap: Boolean,
-    downloadProgress: Float,
     onDismissRequest: () -> Unit,
     onUseCurrentLocation: () -> Unit,
     onOpenSearchCity: () -> Unit,
@@ -63,6 +66,9 @@ fun QiblaSettingsDialog(
     onSelectRecentLocation: (RecentLocation) -> Unit,
     onClearRecentLocations: () -> Unit,
     onOpenDownloadMap: () -> Unit,
+    onPauseOfflineMap: (OfflineMapItem) -> Unit,
+    onResumeOfflineMap: (OfflineMapItem) -> Unit,
+    onCancelOfflineMap: (OfflineMapItem) -> Unit,
     onDeleteOfflineMap: (OfflineMapItem) -> Unit,
     onRequestLocationPermission: () -> Unit
 ) {
@@ -189,31 +195,16 @@ fun QiblaSettingsDialog(
 
             OutlinedButton(
                 onClick = onOpenDownloadMap,
-                enabled = !isDownloadingMap,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (isDownloadingMap) {
-                        stringResource(R.string.downloading_map, downloadProgress)
-                    } else {
-                        stringResource(R.string.download_map)
-                    }
-                )
-            }
-
-            if (isDownloadingMap) {
-                Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { (downloadProgress / 100f).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Text(text = stringResource(R.string.download_map))
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            if (offlineMaps.isEmpty() && !isDownloadingMap) {
+            if (offlineMaps.isEmpty()) {
                 Text(
                     text = stringResource(R.string.no_offline_maps),
                     style = MaterialTheme.typography.bodyMedium,
@@ -228,45 +219,139 @@ fun QiblaSettingsDialog(
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(12.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Map,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = item.name,
-                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
-                                    )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.Map,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = item.name,
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    when (item.state) {
+                                        OfflineMapState.DOWNLOADING -> {
+                                            Text(
+                                                text = "Downloading (${item.progressPercent.toInt()}%)",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+
+                                        OfflineMapState.PAUSED -> {
+                                            Text(
+                                                text = "Paused (${item.progressPercent.toInt()}%)",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+
+                                        OfflineMapState.COMPLETED -> {
+                                            Text(
+                                                text = "Tiles: ${item.completedTiles}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+
+                                        OfflineMapState.ERROR -> {
+                                            Text(
+                                                text = item.errorMessage ?: "Download error",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
                                 }
-                                if (item.isDownloading) {
-                                    Text(
-                                        text = "Downloading (${item.progressPercent.toInt()}%)",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                } else {
-                                    Text(
-                                        text = "Tiles: ${item.completedTiles}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    when (item.state) {
+                                        OfflineMapState.DOWNLOADING -> {
+                                            IconButton(onClick = { onPauseOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PauseCircle,
+                                                    contentDescription = "Pause",
+                                                    tint = MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                            IconButton(onClick = { onCancelOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Cancel",
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+
+                                        OfflineMapState.PAUSED -> {
+                                            IconButton(onClick = { onResumeOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PlayArrow,
+                                                    contentDescription = "Resume",
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            IconButton(onClick = { onCancelOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Cancel",
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+
+                                        OfflineMapState.COMPLETED -> {
+                                            IconButton(onClick = { onDeleteOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = stringResource(R.string.delete_offline_map),
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+
+                                        OfflineMapState.ERROR -> {
+                                            IconButton(onClick = { onResumeOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Refresh,
+                                                    contentDescription = "Retry",
+                                                    tint = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            IconButton(onClick = { onDeleteOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = stringResource(R.string.delete_offline_map),
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
-                            IconButton(onClick = { onDeleteOfflineMap(item) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = stringResource(R.string.delete_offline_map),
-                                    tint = MaterialTheme.colorScheme.error
+
+                            if (item.state == OfflineMapState.DOWNLOADING || item.state == OfflineMapState.PAUSED) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                LinearProgressIndicator(
+                                    progress = { (item.progressPercent / 100f).coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = if (item.state == OfflineMapState.PAUSED) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
                                 )
                             }
                         }

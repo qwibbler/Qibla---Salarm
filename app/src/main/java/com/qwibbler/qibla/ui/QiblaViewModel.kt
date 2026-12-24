@@ -40,9 +40,7 @@ data class QiblaUiState(
     val recentLocations: List<RecentLocation> = emptyList(),
     val isMapAtCurrentLocation: Boolean = true,
     val hasGpsPermission: Boolean = false,
-    val offlineMaps: List<OfflineMapItem> = emptyList(),
-    val isDownloadingMap: Boolean = false,
-    val downloadProgress: Float = 0f
+    val offlineMaps: List<OfflineMapItem> = emptyList()
 )
 
 class QiblaViewModel(application: Application) : AndroidViewModel(application) {
@@ -59,6 +57,9 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         checkPermissionsState()
         loadSavedLocation()
         observeSensors()
+        offlineMapsManager.setOnMapsUpdatedListener { regions ->
+            _uiState.value = _uiState.value.copy(offlineMaps = regions)
+        }
         loadOfflineMaps()
     }
 
@@ -289,31 +290,23 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun downloadMapForLocation(lat: Double, lon: Double, name: String) {
-        _uiState.value = _uiState.value.copy(isDownloadingMap = true, downloadProgress = 0f)
-        offlineMapsManager.downloadMapArea(
-            name = name,
-            centerLat = lat,
-            centerLon = lon,
-            onProgress = { item ->
-                _uiState.value = _uiState.value.copy(
-                    downloadProgress = item.progressPercent
-                )
-            },
-            onComplete = {
-                _uiState.value =
-                    _uiState.value.copy(isDownloadingMap = false, downloadProgress = 100f)
-                loadOfflineMaps()
-            },
-            onError = {
-                _uiState.value = _uiState.value.copy(isDownloadingMap = false)
-            }
-        )
+        offlineMapsManager.downloadMapArea(name = name, centerLat = lat, centerLon = lon)
+    }
+
+    fun pauseOfflineMap(item: OfflineMapItem) {
+        offlineMapsManager.pauseDownload(item)
+    }
+
+    fun resumeOfflineMap(item: OfflineMapItem) {
+        offlineMapsManager.resumeDownload(item)
+    }
+
+    fun cancelOrDeleteOfflineMap(item: OfflineMapItem) {
+        offlineMapsManager.cancelOrDeleteRegion(item)
     }
 
     fun deleteOfflineMap(item: OfflineMapItem) {
-        offlineMapsManager.deleteRegion(item.region, onDeleted = {
-            loadOfflineMaps()
-        }, onError = {})
+        offlineMapsManager.cancelOrDeleteRegion(item)
     }
 
     fun setShowLocationSettings(show: Boolean) {
