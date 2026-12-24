@@ -19,7 +19,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.qwibbler.qibla.R
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -219,9 +223,53 @@ fun AdvancedMapView(
     onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
     onOrientationOffsetChanged: (Float) -> Unit
 ) {
-    var mapViewInstance by remember { mutableStateOf<MapView?>(null) }
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     val initialLat = uiState.latitude ?: 21.422487
     val initialLon = uiState.longitude ?: 39.826206
+
+    val mapView = remember {
+        MapView(context).apply {
+            onCreate(null)
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onDestroy()
+        }
+    }
+
+    LaunchedEffect(mapView) {
+        mapView.getMapAsync { map ->
+            map.setStyle(Style.Builder().fromUri("https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json")) { style ->
+                map.cameraPosition = CameraPosition.Builder()
+                    .target(LatLng(initialLat, initialLon))
+                    .zoom(15.0)
+                    .bearing(uiState.mapOrientationOffset.toDouble())
+                    .build()
+            }
+            map.addOnCameraMoveListener {
+                val target = map.cameraPosition.target
+                if (target != null) {
+                    onMapCenterChanged(target.latitude, target.longitude)
+                }
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Circular / Full-screen MapLibre Container with Crosshair Overlay
@@ -230,34 +278,7 @@ fun AdvancedMapView(
             contentAlignment = Alignment.Center
         ) {
             AndroidView(
-                factory = { context ->
-                    MapView(context).apply {
-                        mapViewInstance = this
-                        getMapAsync { map ->
-                            map.setStyle(Style.Builder().fromUri("https://demotiles.maplibre.org/style.json")) { style ->
-                                map.cameraPosition = CameraPosition.Builder()
-                                    .target(LatLng(initialLat, initialLon))
-                                    .zoom(15.0)
-                                    .bearing(uiState.mapOrientationOffset.toDouble())
-                                    .build()
-                            }
-                            map.addOnCameraMoveListener {
-                                val target = map.cameraPosition.target
-                                if (target != null) {
-                                    onMapCenterChanged(target.latitude, target.longitude)
-                                }
-                            }
-                        }
-                    }
-                },
-                update = { mapView ->
-                    mapView.getMapAsync { map ->
-                        val currentBearing = map.cameraPosition.bearing
-                        if (Math.abs(currentBearing - uiState.mapOrientationOffset) > 0.1) {
-                            map.moveCamera(CameraUpdateFactory.bearingTo(uiState.mapOrientationOffset.toDouble()))
-                        }
-                    }
-                },
+                factory = { mapView },
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -301,7 +322,7 @@ fun AdvancedMapView(
         ) {
             FloatingActionButton(
                 onClick = {
-                    mapViewInstance?.getMapAsync { map ->
+                    mapView.getMapAsync { map ->
                         map.animateCamera(CameraUpdateFactory.zoomIn())
                     }
                 },
@@ -312,7 +333,7 @@ fun AdvancedMapView(
 
             FloatingActionButton(
                 onClick = {
-                    mapViewInstance?.getMapAsync { map ->
+                    mapView.getMapAsync { map ->
                         map.animateCamera(CameraUpdateFactory.zoomOut())
                     }
                 },
@@ -325,7 +346,7 @@ fun AdvancedMapView(
                 onClick = {
                     onReturnToCurrentLocation()
                     if (uiState.latitude != null && uiState.longitude != null) {
-                        mapViewInstance?.getMapAsync { map ->
+                        mapView.getMapAsync { map ->
                             map.animateCamera(
                                 CameraUpdateFactory.newLatLngZoom(
                                     LatLng(uiState.latitude, uiState.longitude),
