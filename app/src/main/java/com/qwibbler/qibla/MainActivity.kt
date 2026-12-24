@@ -11,8 +11,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.qwibbler.qibla.ui.CitySearchDialog
 import com.qwibbler.qibla.ui.ManualLocationDialog
-import com.qwibbler.qibla.ui.QiblaLocationSettingsDialog
 import com.qwibbler.qibla.ui.QiblaScreen
+import com.qwibbler.qibla.ui.QiblaSettingsDialog
 import com.qwibbler.qibla.ui.QiblaViewModel
 import com.qwibbler.qibla.ui.theme.QiblaTheme
 import org.maplibre.android.MapLibre
@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val granted = permissions.entries.any { it.value }
+        viewModel.checkPermissionsState()
         if (granted) {
             viewModel.refreshLocationFromGps()
         }
@@ -32,12 +33,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+
         // Initialize MapLibre Native SDK for Android
         MapLibre.getInstance(applicationContext)
 
         enableEdgeToEdge()
-        
+
         requestLocationPermissions()
 
         setContent {
@@ -55,9 +56,13 @@ class MainActivity : ComponentActivity() {
                 )
 
                 if (uiState.showLocationSettings) {
-                    QiblaLocationSettingsDialog(
+                    QiblaSettingsDialog(
                         cityName = uiState.cityName,
                         recentLocations = uiState.recentLocations,
+                        hasGpsPermission = uiState.hasGpsPermission,
+                        offlineMaps = uiState.offlineMaps,
+                        isDownloadingMap = uiState.isDownloadingMap,
+                        downloadProgress = uiState.downloadProgress,
                         onDismissRequest = { viewModel.setShowLocationSettings(false) },
                         onUseCurrentLocation = {
                             viewModel.setShowLocationSettings(false)
@@ -78,6 +83,15 @@ class MainActivity : ComponentActivity() {
                         },
                         onClearRecentLocations = {
                             viewModel.clearRecentLocations()
+                        },
+                        onDownloadMapForCurrentLocation = {
+                            viewModel.downloadCurrentLocationMap()
+                        },
+                        onDeleteOfflineMap = { item ->
+                            viewModel.deleteOfflineMap(item)
+                        },
+                        onRequestLocationPermission = {
+                            requestLocationPermissions()
                         }
                     )
                 }
@@ -108,6 +122,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.startSensorListening()
+        viewModel.checkPermissionsState()
     }
 
     override fun onPause() {

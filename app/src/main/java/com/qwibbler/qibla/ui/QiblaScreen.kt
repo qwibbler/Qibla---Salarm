@@ -38,8 +38,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CompassCalibration
 import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -141,8 +141,8 @@ fun QiblaScreen(
                     }
                     IconButton(onClick = onOpenLocationSettings) {
                         Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = stringResource(R.string.label_set_location)
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.settings)
                         )
                     }
                 }
@@ -600,7 +600,9 @@ fun StatsBanner(
             VerticalDivider(modifier = Modifier.height(36.dp))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val azimuthStr = uiState.deviceAzimuth?.let { String.format(Locale.getDefault(), "%.1f°", it) } ?: "---"
+                val azimuthStr =
+                    uiState.deviceAzimuth?.let { String.format(Locale.getDefault(), "%.1f°", it) }
+                        ?: "---"
                 Text(
                     text = azimuthStr,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -1166,7 +1168,7 @@ fun NoLocationStateView(
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedButton(onClick = onOpenLocationSettings) {
-            Text(stringResource(R.string.label_set_location))
+            Text(stringResource(R.string.settings))
         }
     }
 }

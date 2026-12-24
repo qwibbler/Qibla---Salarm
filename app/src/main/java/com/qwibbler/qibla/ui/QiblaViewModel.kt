@@ -4,8 +4,10 @@ import android.app.Application
 import android.location.Location
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.LocationManagerHelper
-import com.qwibbler.qibla.data.NominatimClient
+import com.qwibbler.qibla.data.OfflineMapItem
+import com.qwibbler.qibla.data.OfflineMapsManager
 import com.qwibbler.qibla.data.QiblaSensorManager
 import com.qwibbler.qibla.data.QiblaUtils
 import com.qwibbler.qibla.data.RecentLocation
@@ -35,7 +37,11 @@ data class QiblaUiState(
     val showCitySearch: Boolean = false,
     val showManualLocationDialog: Boolean = false,
     val recentLocations: List<RecentLocation> = emptyList(),
-    val isMapAtCurrentLocation: Boolean = true
+    val isMapAtCurrentLocation: Boolean = true,
+    val hasGpsPermission: Boolean = false,
+    val offlineMaps: List<OfflineMapItem> = emptyList(),
+    val isDownloadingMap: Boolean = false,
+    val downloadProgress: Float = 0f
 )
 
 class QiblaViewModel(application: Application) : AndroidViewModel(application) {
@@ -43,13 +49,21 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     private val locationManagerHelper = LocationManagerHelper(application)
     private val sensorManager = QiblaSensorManager(application)
     private val recentLocationsManager = RecentLocationsManager(application)
+    private val offlineMapsManager = OfflineMapsManager(application)
 
     private val _uiState = MutableStateFlow(QiblaUiState())
     val uiState: StateFlow<QiblaUiState> = _uiState.asStateFlow()
 
     init {
+        checkPermissionsState()
         loadSavedLocation()
         observeSensors()
+        loadOfflineMaps()
+    }
+
+    fun checkPermissionsState() {
+        val hasPermission = locationManagerHelper.hasLocationPermission()
+        _uiState.value = _uiState.value.copy(hasGpsPermission = hasPermission)
     }
 
     private fun observeSensors() {
@@ -72,7 +86,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
                         val currentNeedle = _uiState.value.animatedNeedleRotation
                         val qibla = _uiState.value.qiblaBearing.toFloat()
                         val targetNeedleRotation = qibla - azimuth
-                        val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedleRotation)
+                        val deltaNeedle =
+                            QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedleRotation)
 
                         val currentBg = _uiState.value.animatedCompassBgRotation
                         val targetBgRotation = -azimuth
@@ -126,11 +141,19 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun onGpsLocationRetrieved(location: Location) {
-        viewModelScope.launch {
-            val city = NominatimClient.reverseGeocode(location.latitude, location.longitude)
-            updateLocationState(location.latitude, location.longitude, city, QiblaUtils.LOCATION_MODE_AUTO)
-            saveLocationToPrefs(location.latitude, location.longitude, city, QiblaUtils.LOCATION_MODE_AUTO)
-        }
+        val gpsCityName = getApplication<Application>().getString(R.string.gps_location)
+        updateLocationState(
+            location.latitude,
+            location.longitude,
+            gpsCityName,
+            QiblaUtils.LOCATION_MODE_AUTO
+        )
+        saveLocationToPrefs(
+            location.latitude,
+            location.longitude,
+            gpsCityName,
+            QiblaUtils.LOCATION_MODE_AUTO
+        )
     }
 
     fun setManualLocation(latitude: Double, longitude: Double, cityName: String?) {
@@ -217,7 +240,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val currentBg = _uiState.value.animatedCompassBgRotation
         val deltaBg = QiblaUtils.getShortestAngleDelta(currentBg, targetBg)
 
-        val targetNeedle = if (newMode) -_uiState.value.mapOrientationOffset + bearing else bearing - azimuth
+        val targetNeedle =
+            if (newMode) -_uiState.value.mapOrientationOffset + bearing else bearing - azimuth
         val currentNeedle = _uiState.value.animatedNeedleRotation
         val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedle)
 
@@ -250,8 +274,50 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    fun loadOfflineMaps() {
+        offlineMapsManager.fetchOfflineRegions { regions ->
+            _uiState.value = _uiState.value.copy(offlineMaps = regions)
+        }
+    }
+
+    fun downloadCurrentLocationMap() {
+        val lat = _uiState.value.latitude ?: 21.422487
+        val lon = _uiState.value.longitude ?: 39.826206
+        val name = _uiState.value.cityName ?: String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
+
+        _uiState.value = _uiState.value.copy(isDownloadingMap = true, downloadProgress = 0f)
+        offlineMapsManager.downloadMapArea(
+            name = name,
+            centerLat = lat,
+            centerLon = lon,
+            onProgress = { item ->
+                _uiState.value = _uiState.value.copy(
+                    downloadProgress = item.progressPercent
+                )
+            },
+            onComplete = {
+                _uiState.value =
+                    _uiState.value.copy(isDownloadingMap = false, downloadProgress = 100f)
+                loadOfflineMaps()
+            },
+            onError = {
+                _uiState.value = _uiState.value.copy(isDownloadingMap = false)
+            }
+        )
+    }
+
+    fun deleteOfflineMap(item: OfflineMapItem) {
+        offlineMapsManager.deleteRegion(item.region, onDeleted = {
+            loadOfflineMaps()
+        }, onError = {})
+    }
+
     fun setShowLocationSettings(show: Boolean) {
         _uiState.value = _uiState.value.copy(showLocationSettings = show)
+        if (show) {
+            checkPermissionsState()
+            loadOfflineMaps()
+        }
     }
 
     fun setShowCitySearch(show: Boolean) {

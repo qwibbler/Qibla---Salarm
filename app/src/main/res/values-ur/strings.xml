@@ -17,6 +17,8 @@
 
     <string name="qibla_precise_location_action_enable">فعال کریں</string>
 
+    <string name="settings">سیٹنگز</string>
+    <string name="gps_location">GPS لوکیشن</string>
     <string name="label_set_location">لوکیشن سیٹ کریں</string>
     <string name="salarm_current_location">موجودہ لوکیشن</string>
     <string name="salarm_currently_viewing_prefix">موجودہ مشاہدہ: %1$s</string>
@@ -31,4 +33,27 @@
     <string name="distance_to_kaaba">خانہ کعبہ سے فاصلہ: %1$.1f کلومیٹر</string>
     <string name="qibla_bearing_format">قبلہ: %1$.1f°</string>
     <string name="device_azimuth_format">سمت: %1$.1f°</string>
+
+    <!-- Settings, Offline Maps & Permissions -->
+    <string name="current_location_section">موجودہ لوکیشن</string>
+    <string name="use_gps_location">GPS لوکیشن استعمال کریں</string>
+    <string name="select_city">شہر منتخب کریں</string>
+    <string name="offline_cities">آف لائن شہر</string>
+    <string name="online_cities">آن لائن تلاش کے نتائج</string>
+    <string name="search_online_prompt">\"%1$s\" کے لیے آن لائن تلاش کریں</string>
+    <string name="no_offline_cities_found">آف لائن شہروں میں سے کچھ نہیں ملا۔</string>
+    <string name="offline_maps">آف لائن نقشے</string>
+    <string name="download_map_for_location">اس لوکیشن کے لیے نقشہ ڈاؤن لوڈ کریں</string>
+    <string name="downloading_map">نقشہ ڈاؤن لوڈ ہو رہا ہے… (%1$.0f%%)</string>
+    <string name="delete_offline_map">نقشہ ڈیلیٹ کریں</string>
+    <string name="no_offline_maps">ابھی تک کوئی آف لائن نقشہ ڈاؤن لوڈ نہیں ہوا۔</string>
+    <string name="permissions_title">اجازتیں (Permissions)</string>
+    <string name="gps_permission_title">GPS لوکیشن کی اجازت</string>
+    <string name="gps_permission_granted">اجازت ہے</string>
+    <string name="gps_permission_not_granted">اجازت نہیں ہے</string>
+    <string name="gps_permission_explanation">GPS لوکیشن کی اجازت سے ڈیوائس خود بخود آپ کا مقام تلاش کر لیتی ہے۔ اگر GPS استعمال نہ ہو تو دستی لوکیشن درج کرنی ہوگی۔ نقشہ کے موڈ میں قبلہ کی درست سمت کے لیے دقیق لوکیشن ضروری ہے۔</string>
+    <string name="grant_permission">اجازت دیں</string>
+    <string name="internet_permission_title">انٹرنیٹ کی اجازت</string>
+    <string name="internet_permission_granted">اجازت ہے (سسٹم)</string>
+    <string name="internet_permission_explanation">انٹرنیٹ کے ذریعے آن لائن نقشے اور شہر تلاش کیے جا سکتے ہیں (اختیاری)۔ آف لائن موڈ میں جہاں دستیاب ہوں آف لائن نقشے استعمال ہوں گے۔</string>
 </resources>
