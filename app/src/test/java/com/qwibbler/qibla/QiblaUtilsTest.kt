@@ -2,7 +2,6 @@ package com.qwibbler.qibla
 
 import com.qwibbler.qibla.data.QiblaUtils
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QiblaUtilsTest {
@@ -25,7 +24,10 @@ class QiblaUtilsTest {
 
     @Test
     fun testDistanceToKaabaInMecca() {
-        val distance = QiblaUtils.calculateDistanceToKaabaKm(QiblaUtils.KAABA_LATITUDE, QiblaUtils.KAABA_LONGITUDE)
+        val distance = QiblaUtils.calculateDistanceToKaabaKm(
+            QiblaUtils.KAABA_LATITUDE,
+            QiblaUtils.KAABA_LONGITUDE
+        )
         assertEquals(0.0, distance, 0.1)
     }
 
