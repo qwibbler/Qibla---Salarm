@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -205,17 +206,34 @@ fun StandardCompassView(uiState: QiblaUiState) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            StatsBanner(uiState = uiState)
+            StatsBanner(
+                uiState = uiState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             CompassWidget(
                 uiState = uiState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
             )
-            BottomInfoSection(uiState = uiState)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                BottomInfoSection(uiState = uiState)
+            }
         }
     }
 }
@@ -233,7 +251,7 @@ fun StatsBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -507,9 +525,17 @@ fun AdvancedMapView(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            MapTipBanner(
+                uiState = uiState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             CompassMapWidget(
                 uiState = uiState,
                 mapView = mapView,
@@ -518,13 +544,20 @@ fun AdvancedMapView(
                     .aspectRatio(1f)
             )
 
-            MapTipBanner(uiState = uiState)
+            Spacer(modifier = Modifier.height(12.dp))
 
-            AdvancedControlsPanel(
-                mapView = mapView,
-                orientationAngle = uiState.mapOrientationOffset,
-                onSetOrientation = onSetMapOrientationOffset
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                AdvancedControlsPanel(
+                    mapView = mapView,
+                    orientationAngle = uiState.mapOrientationOffset,
+                    onSetOrientation = onSetMapOrientationOffset
+                )
+            }
         }
     }
 }
@@ -742,8 +775,9 @@ fun MapTipBanner(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
@@ -754,7 +788,8 @@ fun MapTipBanner(
             Text(
                 text = stringResource(R.string.qibla_map_tip),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -863,6 +898,70 @@ fun NoLocationStateView(
 
         OutlinedButton(onClick = onOpenLocationSettings) {
             Text(stringResource(R.string.label_set_location))
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun StandardCompassViewPreview() {
+    MaterialTheme {
+        StandardCompassView(
+            uiState = QiblaUiState(
+                latitude = 21.422487,
+                longitude = 39.826206,
+                qiblaBearing = 260.5,
+                deviceAzimuth = 239.4f,
+                distanceToKaabaKm = 3601.0
+            )
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun AdvancedMapViewPreview() {
+    MaterialTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            MapTipBanner(
+                uiState = QiblaUiState(qiblaBearing = 260.5),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp)
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.compass_bg),
+                    contentDescription = "Compass Background",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Map Controls")
+            }
         }
     }
 }
