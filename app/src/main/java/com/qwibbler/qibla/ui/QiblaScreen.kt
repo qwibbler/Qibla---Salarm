@@ -1,16 +1,49 @@
 package com.qwibbler.qibla.ui
 
 import android.content.res.Configuration
+import android.hardware.SensorManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CompassCalibration
+import androidx.compose.material.icons.filled.LocationOff
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -25,10 +58,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -44,7 +77,6 @@ fun QiblaScreen(
     onOpenLocationSettings: () -> Unit,
     onReturnToCurrentLocation: () -> Unit,
     onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
-    onOrientationOffsetChanged: (Float) -> Unit,
     onRequestLocationPermission: () -> Unit
 ) {
     Scaffold(
@@ -289,8 +321,23 @@ fun BottomInfoSection(
                 )
             }
         } else {
+            val (labelRes, isTooLow) = when (uiState.sensorAccuracy) {
+                SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> Pair(R.string.qibla_accuracy_high, false)
+                SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> Pair(R.string.qibla_accuracy_medium, false)
+                SensorManager.SENSOR_STATUS_ACCURACY_LOW -> Pair(R.string.qibla_accuracy_low, true)
+                SensorManager.SENSOR_STATUS_UNRELIABLE -> Pair(R.string.qibla_accuracy_unreliable, true)
+                else -> Pair(R.string.qibla_accuracy_unreliable, true)
+            }
+
+            val accuracyLabel = stringResource(labelRes)
+            val accuracyText = if (isTooLow) {
+                stringResource(R.string.qibla_accuracy_with_calibration, accuracyLabel)
+            } else {
+                stringResource(R.string.qibla_accuracy_format, accuracyLabel)
+            }
+
             Text(
-                text = stringResource(R.string.qibla_calibration_tip),
+                text = accuracyText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -336,7 +383,10 @@ fun AdvancedMapView(
 
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
-            map.setStyle(Style.Builder().fromUri("https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json")) { style ->
+            map.setStyle(
+                Style.Builder()
+                    .fromUri("https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json")
+            ) { _ ->
                 map.cameraPosition = CameraPosition.Builder()
                     .target(LatLng(initialLat, initialLon))
                     .zoom(15.0)
@@ -371,7 +421,11 @@ fun AdvancedMapView(
 
         // Top info card showing dynamic Qibla bearing from Map Center
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface.copy(
+                    alpha = 0.9f
+                )
+            ),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(16.dp)

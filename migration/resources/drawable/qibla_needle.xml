@@ -14,8 +14,8 @@
         <path
             android:fillColor="#000"
             android:pathData="M1900,158.6 L2299.8,3641.4 1900,3341.5 1500.2,3641.4Z"
-            android:strokeAlpha="0.905612"
-            android:strokeWidth="18.8976" />
+            android:strokeWidth="18.8976"
+            android:strokeAlpha="0.905612" />
 
         <path
             android:fillColor="#000000"

@@ -2,8 +2,14 @@
     <string name="app_name">قبلہ</string>
     <string name="menu_qibla">قبلہ</string>
     <string name="qibla_location_not_set">لوکیشن سیٹ نہیں ہے۔ قبلہ کی سمت دیکھنے کے لیے براہ کرم GPS فعال کریں یا شہر منتخب کریں۔</string>
-    <string name="qibla_sensors_unavailable">اس ڈیوائس پر قطب نما (کمپاس) کے سینسرز دستیاب نہیں ہیں۔</string>
-    <string name="qibla_calibration_tip">ڈیوائس کو ∞ کی شکل میں گھما کر کمپاس کی معائرت (کیلیبریشن) کریں۔</string>
+    <string name="qibla_sensors_unavailable">اس ڈیوائس پر قطب نما (کمپس) کے سینسرز دستیاب نہیں ہیں۔</string>
+    <string name="qibla_calibration_tip">ڈیوائس کو ∞ کی شکل میں گھما کر کمپاس کی معائرت کریں۔</string>
+    <string name="qibla_accuracy_high">بہترین</string>
+    <string name="qibla_accuracy_medium">متوسط</string>
+    <string name="qibla_accuracy_low">کم</string>
+    <string name="qibla_accuracy_unreliable">غیر معتبر</string>
+    <string name="qibla_accuracy_format">درستگی: %1$s</string>
+    <string name="qibla_accuracy_with_calibration">درستگی: %1$s۔ ڈیوائس کو ∞ کی شکل میں گھما کر کمپاس کی معائرت (کیلیبریشن) کریں۔</string>
     <string name="qibla_mode_advanced">اعلیٰ (ایڈوانسڈ)</string>
     <string name="qibla_mode_standard">معیاری</string>
     <string name="qibla_return_to_location">موجودہ لوکیشن پر واپس جائیں</string>

@@ -4,6 +4,12 @@
     <string name="qibla_location_not_set">الموقع غير محدد. يرجى تفعيل GPS أو تحديد مدينة لرؤية اتجاه القبلة.</string>
     <string name="qibla_sensors_unavailable">حساسات البوصلة غير متوفرة على هذا الجهاز.</string>
     <string name="qibla_calibration_tip">قم بمعايرة البوصلة بتحريك الجهاز على شكل حركة ∞.</string>
+    <string name="qibla_accuracy_high">عالية</string>
+    <string name="qibla_accuracy_medium">متوسطة</string>
+    <string name="qibla_accuracy_low">منخفضة</string>
+    <string name="qibla_accuracy_unreliable">غير موثوقة</string>
+    <string name="qibla_accuracy_format">الدقة: %1$s</string>
+    <string name="qibla_accuracy_with_calibration">الدقة: %1$s. قم بمعايرة البوصلة بتحريك الجهاز على شكل حركة ∞.</string>
     <string name="qibla_mode_advanced">متقدم</string>
     <string name="qibla_mode_standard">قياسي</string>
     <string name="qibla_return_to_location">العودة إلى الموقع الحالي</string>

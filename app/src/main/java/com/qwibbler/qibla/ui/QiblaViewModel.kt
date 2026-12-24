@@ -27,6 +27,7 @@ data class QiblaUiState(
     val animatedNeedleRotation: Float = 0f,
     val animatedCompassBgRotation: Float = 0f,
     val isSensorAvailable: Boolean = true,
+    val sensorAccuracy: Int? = null,
     val mapOrientationOffset: Float = 0f,
     val isDetectingLocation: Boolean = false,
     val showLocationSettings: Boolean = false,
@@ -53,6 +54,12 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             sensorManager.isSensorAvailable.collect { available ->
                 _uiState.value = _uiState.value.copy(isSensorAvailable = available)
+            }
+        }
+
+        viewModelScope.launch {
+            sensorManager.sensorAccuracy.collect { accuracy ->
+                _uiState.value = _uiState.value.copy(sensorAccuracy = accuracy)
             }
         }
 

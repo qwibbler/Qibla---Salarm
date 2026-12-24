@@ -50,7 +50,6 @@ class MainActivity : ComponentActivity() {
                     onOpenLocationSettings = { viewModel.setShowLocationSettings(true) },
                     onReturnToCurrentLocation = { viewModel.refreshLocationFromGps() },
                     onMapCenterChanged = { lat, lon -> viewModel.updateMapCenterCoordinates(lat, lon) },
-                    onOrientationOffsetChanged = { offset -> viewModel.setMapOrientationOffset(offset) },
                     onRequestLocationPermission = { requestLocationPermissions() }
                 )
 

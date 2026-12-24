@@ -25,6 +25,9 @@ class QiblaSensorManager(private val context: Context) : SensorEventListener {
     private val _azimuth = MutableStateFlow<Float?>(null)
     val azimuth: StateFlow<Float?> = _azimuth.asStateFlow()
 
+    private val _sensorAccuracy = MutableStateFlow<Int?>(null)
+    val sensorAccuracy: StateFlow<Int?> = _sensorAccuracy.asStateFlow()
+
     private val _isSensorAvailable = MutableStateFlow(rotationVectorSensor != null || (accelerometerSensor != null && magnetometerSensor != null))
     val isSensorAvailable: StateFlow<Boolean> = _isSensorAvailable.asStateFlow()
 
@@ -53,6 +56,7 @@ class QiblaSensorManager(private val context: Context) : SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
             Sensor.TYPE_ROTATION_VECTOR -> {
+                _sensorAccuracy.value = event.accuracy
                 SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
                 processRotationMatrix()
             }
@@ -62,6 +66,7 @@ class QiblaSensorManager(private val context: Context) : SensorEventListener {
                 calculateFallbackAzimuth()
             }
             Sensor.TYPE_MAGNETIC_FIELD -> {
+                _sensorAccuracy.value = event.accuracy
                 System.arraycopy(event.values, 0, geomagneticValues, 0, 3)
                 hasGeomagnetic = true
                 calculateFallbackAzimuth()
@@ -112,5 +117,7 @@ class QiblaSensorManager(private val context: Context) : SensorEventListener {
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+        _sensorAccuracy.value = accuracy
+    }
 }
