@@ -136,15 +136,31 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     fun updateMapCenterCoordinates(latitude: Double, longitude: Double) {
         val bearing = QiblaUtils.calculateQiblaBearing(latitude, longitude)
         val distance = QiblaUtils.calculateDistanceToKaabaKm(latitude, longitude)
+        val azimuth = _uiState.value.deviceAzimuth ?: 0f
+
+        val needleRotation = if (_uiState.value.isAdvancedMapMode) {
+            _uiState.value.mapOrientationOffset + bearing.toFloat()
+        } else {
+            bearing.toFloat() - azimuth
+        }
+
         _uiState.value = _uiState.value.copy(
             qiblaBearing = bearing,
-            distanceToKaabaKm = distance
+            distanceToKaabaKm = distance,
+            animatedNeedleRotation = needleRotation
         )
     }
 
     private fun updateLocationState(lat: Double, lon: Double, city: String?, mode: String) {
         val bearing = QiblaUtils.calculateQiblaBearing(lat, lon)
         val distance = QiblaUtils.calculateDistanceToKaabaKm(lat, lon)
+        val azimuth = _uiState.value.deviceAzimuth ?: 0f
+
+        val needleRotation = if (_uiState.value.isAdvancedMapMode) {
+            _uiState.value.mapOrientationOffset + bearing.toFloat()
+        } else {
+            bearing.toFloat() - azimuth
+        }
 
         _uiState.value = _uiState.value.copy(
             latitude = lat,
@@ -152,7 +168,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
             cityName = city,
             locationMode = mode,
             qiblaBearing = bearing,
-            distanceToKaabaKm = distance
+            distanceToKaabaKm = distance,
+            animatedNeedleRotation = needleRotation
         )
     }
 
@@ -167,11 +184,29 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleAdvancedMapMode() {
-        _uiState.value = _uiState.value.copy(isAdvancedMapMode = !_uiState.value.isAdvancedMapMode)
+        val newMode = !_uiState.value.isAdvancedMapMode
+        val bearing = _uiState.value.qiblaBearing.toFloat()
+        val azimuth = _uiState.value.deviceAzimuth ?: 0f
+
+        val bgRotation = if (newMode) _uiState.value.mapOrientationOffset else -azimuth
+        val needleRotation = if (newMode) _uiState.value.mapOrientationOffset + bearing else bearing - azimuth
+
+        _uiState.value = _uiState.value.copy(
+            isAdvancedMapMode = newMode,
+            animatedCompassBgRotation = bgRotation,
+            animatedNeedleRotation = needleRotation
+        )
     }
 
     fun setMapOrientationOffset(offset: Float) {
-        _uiState.value = _uiState.value.copy(mapOrientationOffset = offset)
+        val clamped = offset.coerceIn(-180f, 180f)
+        val bearing = _uiState.value.qiblaBearing.toFloat()
+        val needleRotation = clamped + bearing
+        _uiState.value = _uiState.value.copy(
+            mapOrientationOffset = clamped,
+            animatedCompassBgRotation = clamped,
+            animatedNeedleRotation = needleRotation
+        )
     }
 
     fun setShowLocationSettings(show: Boolean) {

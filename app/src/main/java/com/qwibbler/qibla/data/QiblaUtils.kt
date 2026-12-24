@@ -30,6 +30,23 @@ object QiblaUtils {
     }
 
     /**
+     * Calculates distance between two coordinates in meters.
+     */
+    fun calculateDistanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val earthRadiusMeters = 6371000.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val lat1Rad = Math.toRadians(lat1)
+        val lat2Rad = Math.toRadians(lat2)
+
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+                sin(dLon / 2) * sin(dLon / 2) * cos(lat1Rad) * cos(lat2Rad)
+        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+        return earthRadiusMeters * c
+    }
+
+    /**
      * Calculates distance to Kaaba in kilometers using the Haversine formula.
      */
     fun calculateDistanceToKaabaKm(latitude: Double, longitude: Double): Double {
