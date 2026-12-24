@@ -1,6 +1,7 @@
 *.iml
+*.hprof
 .gradle
-/migration/local.properties
+/local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -9,6 +10,7 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/app/build
 /captures
 .externalNativeBuild
 .cxx
