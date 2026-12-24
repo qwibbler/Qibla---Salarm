@@ -51,13 +51,22 @@
     <string name="downloading_map">جاري تنزيل الخريطة… (%1$.0f%%)</string>
     <string name="delete_offline_map">حذف الخريطة</string>
     <string name="no_offline_maps">لا توجد خرائط محملة بدون إنترنت.</string>
-    <string name="permissions_title">الأذونات</string>
-    <string name="gps_permission_title">إذن تحديد الموقع GPS</string>
+    <string name="permissions_title">الإعدادات والأذونات</string>
+    <string name="gps_permission_title">موقع GPS</string>
     <string name="gps_permission_granted">ممنوح</string>
     <string name="gps_permission_not_granted">غير ممنوح</string>
-    <string name="gps_permission_explanation">يسمح إذن GPS بالتحديد التلقائي لموقعك. إذا لم يتم استخدام GPS، فيجب إضافة الموقع يدويًا. يلزم التحديد الدقيق لموضع الخريطة في وضع الخريطة المتقدم.</string>
-    <string name="grant_permission">منح الإذن</string>
-    <string name="internet_permission_title">إذن الإنترنت</string>
-    <string name="internet_permission_granted">ممنوح (النظام)</string>
-    <string name="internet_permission_explanation">يُستخدم الإنترنت لتنزيل الخرائط والبحث عن المدن أونلاين (اختياريًا). في وضع عدم الاتصال، سيتم استخدام الخرائط المحفوظة.</string>
+    <string name="gps_permission_explanation">يسمح GPS بالتحديد التلقائي لموقعك. يمكنك إدارة أذونات الموقع من إعدادات النظام.</string>
+    <string name="open_location_permissions">أذونات الموقع</string>
+
+    <string name="internet_permission_title">وضع الشبكة</string>
+    <string name="online_mode">الوضع المتصل</string>
+    <string name="offline_mode">الوضع غير المتصل</string>
+    <string name="switch_to_offline_mode">التحويل إلى الوضع غير المتصل</string>
+    <string name="switch_to_online_mode">التحويل إلى الوضع المتصل</string>
+    <string name="internet_permission_explanation">في الوضع غير المتصل، يتم تعطيل استخدام الإنترنت وتُستخدم الخرائط والمدن المحفوظة فقط.</string>
+
+    <string name="enable_internet_to_search">السماح باستخدام الإنترنت للبحث أونلاين</string>
+    <string name="enable_internet_to_download">الإنترنت معطل في الوضع غير المتصل. قم بتمكين الإنترنت لتنزيل الخرائط.</string>
+    <string name="offline_map_needed_warning">يلزم الاتصال بالإنترنت لتحميل الخريطة لهذا الموقع.</string>
+    <string name="enable_internet_action">تمكين الإنترنت</string>
 </resources>

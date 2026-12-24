@@ -51,13 +51,22 @@
     <string name="downloading_map">Downloading map… (%1$.0f%%)</string>
     <string name="delete_offline_map">Delete Map</string>
     <string name="no_offline_maps">No offline maps downloaded yet.</string>
-    <string name="permissions_title">Permissions</string>
-    <string name="gps_permission_title">GPS Location Permission</string>
+    <string name="permissions_title">Settings &amp; Permissions</string>
+    <string name="gps_permission_title">GPS Location</string>
     <string name="gps_permission_granted">Granted</string>
     <string name="gps_permission_not_granted">Not Granted</string>
-    <string name="gps_permission_explanation">GPS permission allows automatic location detection. If GPS is not used, manual location will have to be added. Precise location is needed for accurate map positioning in Advanced Map mode.</string>
-    <string name="grant_permission">Grant Permission</string>
-    <string name="internet_permission_title">Internet Permission</string>
-    <string name="internet_permission_granted">Granted (System)</string>
-    <string name="internet_permission_explanation">Internet is used to download map tiles and optionally search cities online. In offline mode, saved offline maps will be used where available.</string>
+    <string name="gps_permission_explanation">GPS allows automatic location detection. Manage location permissions in system settings.</string>
+    <string name="open_location_permissions">Location Permissions</string>
+
+    <string name="internet_permission_title">Network Mode</string>
+    <string name="online_mode">Online Mode</string>
+    <string name="offline_mode">Offline Mode</string>
+    <string name="switch_to_offline_mode">Switch to Offline Mode</string>
+    <string name="switch_to_online_mode">Switch to Online Mode</string>
+    <string name="internet_permission_explanation">In Offline Mode, internet usage is disabled. Downloaded offline maps and offline cities will be used.</string>
+
+    <string name="enable_internet_to_search">Enable internet access to search online</string>
+    <string name="enable_internet_to_download">Offline Mode is active. Enable internet access to download new map regions.</string>
+    <string name="offline_map_needed_warning">Internet access is needed to load map tiles for this location.</string>
+    <string name="enable_internet_action">Enable Internet</string>
 </resources>

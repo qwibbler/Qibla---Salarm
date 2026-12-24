@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.CompassCalibration
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -206,7 +207,10 @@ fun Modifier.swipeUpFromBottomToOpenSettings(
                 val pointerChange = event.changes.find { it.id == pointerId }
                 if (pointerChange == null || !pointerChange.pressed) {
                     tracking = false
-                    if (isBottomRegion && totalDragY < -swipeThreshold && abs(totalDragY) > abs(totalDragX)) {
+                    if (isBottomRegion && totalDragY < -swipeThreshold && abs(totalDragY) > abs(
+                            totalDragX
+                        )
+                    ) {
                         onOpenSettings()
                     }
                 } else {
@@ -873,6 +877,34 @@ fun CompassMapWidget(
                 QiblaGridOverlayCanvas(
                     modifier = Modifier.fillMaxSize()
                 )
+
+                if (!uiState.isInternetEnabled && !uiState.isOfflineMapAvailable) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.offline_map_needed_warning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -998,14 +1030,12 @@ fun AdvancedControlsPanel(
             if (!isMapAtCurrentLocation) {
                 OutlinedIconButton(
                     onClick = {
-                        val lat = latitude
-                        val lon = longitude
-                        if (lat != null && lon != null) {
+                        if (latitude != null && longitude != null) {
                             mapView.getMapAsync { map ->
                                 map.animateCamera(
                                     CameraUpdateFactory.newCameraPosition(
                                         CameraPosition.Builder()
-                                            .target(LatLng(lat, lon))
+                                            .target(LatLng(latitude, longitude))
                                             .zoom(17.0)
                                             .bearing(orientationAngle.toDouble())
                                             .build()
@@ -1089,8 +1119,11 @@ fun MapTipBanner(
     uiState: QiblaUiState,
     modifier: Modifier = Modifier
 ) {
+    val isWarning = !uiState.isInternetEnabled && !uiState.isOfflineMapAvailable
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
+        ),
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -1104,13 +1137,16 @@ fun MapTipBanner(
             Text(
                 text = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+                color = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = stringResource(R.string.qibla_map_tip),
+                text = if (isWarning)
+                    stringResource(R.string.offline_map_needed_warning)
+                else
+                    stringResource(R.string.qibla_map_tip),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }

@@ -1,7 +1,10 @@
 package com.qwibbler.qibla
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -67,6 +70,7 @@ class MainActivity : ComponentActivity() {
                         cityName = uiState.cityName,
                         recentLocations = uiState.recentLocations,
                         hasGpsPermission = uiState.hasGpsPermission,
+                        isInternetEnabled = uiState.isInternetEnabled,
                         offlineMaps = uiState.offlineMaps,
                         onDismissRequest = { viewModel.setShowLocationSettings(false) },
                         onUseCurrentLocation = {
@@ -104,8 +108,11 @@ class MainActivity : ComponentActivity() {
                         onDeleteOfflineMap = { item ->
                             viewModel.deleteOfflineMap(item)
                         },
-                        onRequestLocationPermission = {
-                            requestLocationPermissions()
+                        onOpenLocationPermissions = {
+                            openLocationPermissionsSettings()
+                        },
+                        onToggleInternet = { enable ->
+                            viewModel.toggleInternetUsage(enable)
                         }
                     )
                 }
@@ -117,6 +124,7 @@ class MainActivity : ComponentActivity() {
                         currentCityName = uiState.cityName,
                         recentLocations = uiState.recentLocations,
                         offlineMaps = uiState.offlineMaps,
+                        isInternetEnabled = uiState.isInternetEnabled,
                         onDismissRequest = { viewModel.setShowDownloadMapDialog(false) },
                         onDownloadMap = { lat, lon, name ->
                             viewModel.downloadMapForLocation(lat, lon, name)
@@ -129,16 +137,23 @@ class MainActivity : ComponentActivity() {
                         },
                         onCancelDownload = { item ->
                             viewModel.cancelOrDeleteOfflineMap(item)
+                        },
+                        onToggleInternet = { enable ->
+                            viewModel.toggleInternetUsage(enable)
                         }
                     )
                 }
 
                 if (uiState.showCitySearch) {
                     CitySearchDialog(
+                        isInternetEnabled = uiState.isInternetEnabled,
                         onDismissRequest = { viewModel.setShowCitySearch(false) },
                         onCitySelected = { lat, lon, city ->
                             viewModel.setManualLocation(lat, lon, city)
                             viewModel.setShowCitySearch(false)
+                        },
+                        onToggleInternet = { enable ->
+                            viewModel.toggleInternetUsage(enable)
                         }
                     )
                 }
@@ -174,5 +189,12 @@ class MainActivity : ComponentActivity() {
                 Manifest.permission.ACCESS_COARSE_LOCATION
             )
         )
+    }
+
+    private fun openLocationPermissionsSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+        }
+        startActivity(intent)
     }
 }

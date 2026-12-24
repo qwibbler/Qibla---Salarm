@@ -51,13 +51,22 @@
     <string name="downloading_map">نقشہ ڈاؤن لوڈ ہو رہا ہے… (%1$.0f%%)</string>
     <string name="delete_offline_map">نقشہ ڈیلیٹ کریں</string>
     <string name="no_offline_maps">ابھی تک کوئی آف لائن نقشہ ڈاؤن لوڈ نہیں ہوا۔</string>
-    <string name="permissions_title">اجازتیں (Permissions)</string>
-    <string name="gps_permission_title">GPS لوکیشن کی اجازت</string>
+    <string name="permissions_title">سیٹنگز اور اجازتیں</string>
+    <string name="gps_permission_title">GPS لوکیشن</string>
     <string name="gps_permission_granted">اجازت ہے</string>
     <string name="gps_permission_not_granted">اجازت نہیں ہے</string>
-    <string name="gps_permission_explanation">GPS لوکیشن کی اجازت سے ڈیوائس خود بخود آپ کا مقام تلاش کر لیتی ہے۔ اگر GPS استعمال نہ ہو تو دستی لوکیشن درج کرنی ہوگی۔ نقشہ کے موڈ میں قبلہ کی درست سمت کے لیے دقیق لوکیشن ضروری ہے۔</string>
-    <string name="grant_permission">اجازت دیں</string>
-    <string name="internet_permission_title">انٹرنیٹ کی اجازت</string>
-    <string name="internet_permission_granted">اجازت ہے (سسٹم)</string>
-    <string name="internet_permission_explanation">انٹرنیٹ کے ذریعے آن لائن نقشے اور شہر تلاش کیے جا سکتے ہیں (اختیاری)۔ آف لائن موڈ میں جہاں دستیاب ہوں آف لائن نقشے استعمال ہوں گے۔</string>
+    <string name="gps_permission_explanation">GPS کے ذریعے آپ کی لوکیشن خود بخود معلوم کی جاتی ہے۔ سسِٹم سیٹنگز میں اجازتیں تتبدیل کریں۔</string>
+    <string name="open_location_permissions">لوکیشن کی اجازتیں</string>
+
+    <string name="internet_permission_title">نیٹ ورک موڈ</string>
+    <string name="online_mode">آن لائن موڈ</string>
+    <string name="offline_mode">آف لائن موڈ</string>
+    <string name="switch_to_offline_mode">آف لائن موڈ پر سوئچ کریں</string>
+    <string name="switch_to_online_mode">آن لائن موڈ پر سوئچ کریں</string>
+    <string name="internet_permission_explanation">آف لائن موڈ میں انٹرنیٹ غیر فعال ہوتا ہے۔ صرف محفوظ شدہ آف لائن نقشے اور شہر ہی استعمال ہوں گے۔</string>
+
+    <string name="enable_internet_to_search">آن لائن تلاش کے لیے انٹرنیٹ آن کریں</string>
+    <string name="enable_internet_to_download">آف لائن موڈ میں انٹرنیٹ بند ہے۔ نقشے ڈاؤن لوڈ کرنے کے لیے انٹرنیٹ آن کریں۔</string>
+    <string name="offline_map_needed_warning">اس مقام کے نقشے کے لیے انٹرنیٹ کنیکشن ضروری ہے۔</string>
+    <string name="enable_internet_action">انٹرنیٹ آن کریں</string>
 </resources>

@@ -49,8 +49,10 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CitySearchDialog(
+    isInternetEnabled: Boolean = true,
     onDismissRequest: () -> Unit,
-    onCitySelected: (latitude: Double, longitude: Double, cityName: String) -> Unit
+    onCitySelected: (latitude: Double, longitude: Double, cityName: String) -> Unit,
+    onToggleInternet: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val repository = remember { OfflineCitiesRepository(context) }
@@ -178,6 +180,9 @@ fun CitySearchDialog(
                             item {
                                 Surface(
                                     onClick = {
+                                        if (!isInternetEnabled) {
+                                            onToggleInternet(true)
+                                        }
                                         isSearchingOnline = true
                                         scope.launch {
                                             onlineResults = NominatimClient.searchCity(query.trim())
@@ -185,7 +190,7 @@ fun CitySearchDialog(
                                             hasSearchedOnline = true
                                         }
                                     },
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -198,16 +203,20 @@ fun CitySearchDialog(
                                         Icon(
                                             imageVector = Icons.Default.Language,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                            tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
-                                            text = stringResource(
-                                                R.string.search_online_prompt,
-                                                query.trim()
-                                            ),
+                                            text = if (isInternetEnabled) {
+                                                stringResource(
+                                                    R.string.search_online_prompt,
+                                                    query.trim()
+                                                )
+                                            } else {
+                                                stringResource(R.string.enable_internet_to_search)
+                                            },
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            color = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }

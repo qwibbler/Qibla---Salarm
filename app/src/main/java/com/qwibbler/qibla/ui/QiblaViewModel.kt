@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.LocationManagerHelper
 import com.qwibbler.qibla.data.OfflineMapItem
+import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.OfflineMapsManager
 import com.qwibbler.qibla.data.QiblaSensorManager
 import com.qwibbler.qibla.data.QiblaUtils
@@ -16,7 +17,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.maplibre.android.MapLibre
 import java.util.Locale
+import kotlin.math.abs
 
 data class QiblaUiState(
     val isAdvancedMapMode: Boolean = false,
@@ -40,6 +43,9 @@ data class QiblaUiState(
     val recentLocations: List<RecentLocation> = emptyList(),
     val isMapAtCurrentLocation: Boolean = true,
     val hasGpsPermission: Boolean = false,
+    val isGpsEnabled: Boolean = true,
+    val isInternetEnabled: Boolean = true,
+    val isOfflineMapAvailable: Boolean = false,
     val offlineMaps: List<OfflineMapItem> = emptyList()
 )
 
@@ -56,18 +62,97 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     private var currentGpsRequestId = 0
 
     init {
+        val isInternet = QiblaUtils.getUseInternet(application)
+        try {
+            MapLibre.setConnected(isInternet)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        _uiState.value = _uiState.value.copy(isInternetEnabled = isInternet)
         checkPermissionsState()
         loadSavedLocation()
         observeSensors()
         offlineMapsManager.setOnMapsUpdatedListener { regions ->
-            _uiState.value = _uiState.value.copy(offlineMaps = regions)
+            updateOfflineMapsState(regions)
         }
         loadOfflineMaps()
     }
 
+    private fun isMapAvailableForLocation(lat: Double?, lon: Double?, maps: List<OfflineMapItem>): Boolean {
+        if (lat == null || lon == null) return false
+        return maps.any { item ->
+            item.state == OfflineMapState.COMPLETED &&
+            item.centerLat != null && item.centerLon != null &&
+            abs(item.centerLat - lat) < 0.15 &&
+            abs(item.centerLon - lon) < 0.15
+        }
+    }
+
+    private fun updateOfflineMapsState(regions: List<OfflineMapItem>) {
+        val lat = _uiState.value.latitude
+        val lon = _uiState.value.longitude
+        val available = isMapAvailableForLocation(lat, lon, regions)
+        _uiState.value = _uiState.value.copy(
+            offlineMaps = regions,
+            isOfflineMapAvailable = available
+        )
+    }
+
     fun checkPermissionsState() {
         val hasPermission = locationManagerHelper.hasLocationPermission()
-        _uiState.value = _uiState.value.copy(hasGpsPermission = hasPermission)
+        val mode = _uiState.value.locationMode
+        val isGpsOn = hasPermission && mode == QiblaUtils.LOCATION_MODE_AUTO
+        _uiState.value = _uiState.value.copy(
+            hasGpsPermission = hasPermission,
+            isGpsEnabled = isGpsOn
+        )
+    }
+
+    fun toggleGps(enable: Boolean) {
+        if (enable) {
+            val hasPermission = locationManagerHelper.hasLocationPermission()
+            val currentLat = _uiState.value.latitude
+            val currentLon = _uiState.value.longitude
+            _uiState.value = _uiState.value.copy(
+                locationMode = QiblaUtils.LOCATION_MODE_AUTO,
+                isGpsEnabled = hasPermission
+            )
+            QiblaUtils.saveLocation(
+                getApplication(),
+                currentLat ?: 0.0,
+                currentLon ?: 0.0,
+                _uiState.value.cityName,
+                QiblaUtils.LOCATION_MODE_AUTO
+            )
+            if (hasPermission) {
+                refreshLocationFromGps(force = true)
+            }
+        } else {
+            currentGpsRequestId++
+            val currentLat = _uiState.value.latitude
+            val currentLon = _uiState.value.longitude
+            _uiState.value = _uiState.value.copy(
+                locationMode = QiblaUtils.LOCATION_MODE_MANUAL,
+                isGpsEnabled = false
+            )
+            QiblaUtils.saveLocation(
+                getApplication(),
+                currentLat ?: 0.0,
+                currentLon ?: 0.0,
+                _uiState.value.cityName,
+                QiblaUtils.LOCATION_MODE_MANUAL
+            )
+        }
+    }
+
+    fun toggleInternetUsage(enable: Boolean) {
+        QiblaUtils.saveUseInternet(getApplication(), enable)
+        _uiState.value = _uiState.value.copy(isInternetEnabled = enable)
+        try {
+            MapLibre.setConnected(enable)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     fun onPermissionGranted() {
@@ -252,6 +337,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val currentNeedle = _uiState.value.animatedNeedleRotation
         val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedle)
 
+        val available = isMapAvailableForLocation(lat, lon, _uiState.value.offlineMaps)
+
         _uiState.value = _uiState.value.copy(
             latitude = lat,
             longitude = lon,
@@ -259,7 +346,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
             locationMode = mode,
             qiblaBearing = bearing,
             distanceToKaabaKm = distance,
-            animatedNeedleRotation = currentNeedle + deltaNeedle
+            animatedNeedleRotation = currentNeedle + deltaNeedle,
+            isOfflineMapAvailable = available
         )
     }
 
@@ -318,7 +406,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadOfflineMaps() {
         offlineMapsManager.fetchOfflineRegions { regions ->
-            _uiState.value = _uiState.value.copy(offlineMaps = regions)
+            updateOfflineMapsState(regions)
         }
     }
 

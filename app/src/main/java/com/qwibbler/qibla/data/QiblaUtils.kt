@@ -18,6 +18,7 @@ object QiblaUtils {
     const val KEY_LONGITUDE = "salah_longitude"
     const val KEY_CITY_NAME = "salah_city_name"
     const val KEY_LOCATION_MODE = "salah_location_mode"
+    const val KEY_USE_INTERNET = "salah_use_internet"
     
     const val LOCATION_MODE_AUTO = "auto"
     const val LOCATION_MODE_MANUAL = "manual"
@@ -106,5 +107,17 @@ object QiblaUtils {
     fun getLocationMode(context: Context): String {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         return prefs.getString(KEY_LOCATION_MODE, LOCATION_MODE_AUTO) ?: LOCATION_MODE_AUTO
+    }
+
+    fun getUseInternet(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getBoolean(KEY_USE_INTERNET, true)
+    }
+
+    fun saveUseInternet(context: Context, enabled: Boolean) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit {
+            putBoolean(KEY_USE_INTERNET, enabled)
+        }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,6 +59,7 @@ fun QiblaSettingsDialog(
     cityName: String?,
     recentLocations: List<RecentLocation>,
     hasGpsPermission: Boolean,
+    isInternetEnabled: Boolean,
     offlineMaps: List<OfflineMapItem>,
     onDismissRequest: () -> Unit,
     onUseCurrentLocation: () -> Unit,
@@ -70,7 +72,8 @@ fun QiblaSettingsDialog(
     onResumeOfflineMap: (OfflineMapItem) -> Unit,
     onCancelOfflineMap: (OfflineMapItem) -> Unit,
     onDeleteOfflineMap: (OfflineMapItem) -> Unit,
-    onRequestLocationPermission: () -> Unit
+    onOpenLocationPermissions: () -> Unit,
+    onToggleInternet: (Boolean) -> Unit
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest
@@ -427,18 +430,22 @@ fun QiblaSettingsDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    if (!hasGpsPermission) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(onClick = onRequestLocationPermission) {
-                            Text(stringResource(R.string.grant_permission))
-                        }
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = onOpenLocationPermissions,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.GpsFixed, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.open_location_permissions))
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Internet Permission Card
+            // Internet Permission & Toggle Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth()
@@ -462,15 +469,28 @@ fun QiblaSettingsDialog(
                             )
                         }
                         Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            color = if (isInternetEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
                             shape = MaterialTheme.shapes.extraSmall
                         ) {
-                            Text(
-                                text = stringResource(R.string.internet_permission_granted),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (isInternetEnabled) Icons.Default.CheckCircle else Icons.Default.Warning,
+                                    contentDescription = null,
+                                    modifier = Modifier.width(14.dp),
+                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = if (isInternetEnabled) stringResource(R.string.online_mode) else stringResource(
+                                        R.string.offline_mode
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
                         }
                     }
 
@@ -480,6 +500,24 @@ fun QiblaSettingsDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    if (isInternetEnabled) {
+                        OutlinedButton(
+                            onClick = { onToggleInternet(false) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.switch_to_offline_mode))
+                        }
+                    } else {
+                        Button(
+                            onClick = { onToggleInternet(true) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.switch_to_online_mode))
+                        }
+                    }
                 }
             }
 
