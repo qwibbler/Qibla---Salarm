@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     onToggleMapMode = { viewModel.toggleAdvancedMapMode() },
                     onOpenLocationSettings = { viewModel.setShowLocationSettings(true) },
-                    onReturnToCurrentLocation = { viewModel.refreshLocationFromGps() },
+                    onReturnToCurrentLocation = { viewModel.returnToCurrentLocation() },
                     onMapCenterChanged = { lat, lon -> viewModel.updateMapCenterCoordinates(lat, lon) },
                     onRequestLocationPermission = { requestLocationPermissions() },
                     onSetMapOrientationOffset = { viewModel.setMapOrientationOffset(it) }

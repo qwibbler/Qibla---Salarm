@@ -1,5 +1,6 @@
 package com.qwibbler.qibla.ui
 
+import android.content.Context
 import android.content.res.Configuration
 import android.hardware.SensorManager
 import androidx.compose.animation.AnimatedContent
@@ -45,6 +46,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
@@ -72,8 +74,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -96,6 +96,7 @@ import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import java.util.Locale
@@ -276,17 +277,7 @@ fun MainCompassContent(
                     .bearing(uiState.mapOrientationOffset.toDouble())
                     .build()
 
-                try {
-                    val iconFactory = IconFactory.getInstance(context)
-                    val userIcon = iconFactory.fromResource(R.drawable.ic_map_user_location)
-                    map.addMarker(
-                        MarkerOptions()
-                            .position(LatLng(initialLat, initialLon))
-                            .icon(userIcon)
-                    )
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+                addMarkerSafely(map, initialLat, initialLon, context)
             }
 
             map.addOnCameraMoveListener {
@@ -364,29 +355,47 @@ fun MainCompassContent(
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
                     transitionSpec = {
-                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
+                            animationSpec = tween(300)
+                        ))
                             .togetherWith(
-                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
+                                    animationSpec = tween(300)
+                                )
                             )
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = "LandscapeBannerTransition"
                 ) { isAdvanced ->
                     if (isAdvanced) {
-                        MapTipBanner(uiState = uiState, modifier = Modifier.swipeToSwitchMode(onToggle = onToggleMapMode))
+                        MapTipBanner(
+                            uiState = uiState,
+                            modifier = Modifier.swipeToSwitchMode(onToggle = onToggleMapMode)
+                        )
                     } else {
-                        StatsBanner(uiState = uiState, modifier = Modifier.swipeToSwitchMode(onToggle = onToggleMapMode))
+                        StatsBanner(
+                            uiState = uiState,
+                            modifier = Modifier.swipeToSwitchMode(onToggle = onToggleMapMode)
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp).swipeToSwitchMode(onToggle = onToggleMapMode))
+                Spacer(
+                    modifier = Modifier
+                        .height(16.dp)
+                        .swipeToSwitchMode(onToggle = onToggleMapMode)
+                )
 
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
                     transitionSpec = {
-                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
+                            animationSpec = tween(300)
+                        ))
                             .togetherWith(
-                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
+                                    animationSpec = tween(300)
+                                )
                             )
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -396,7 +405,11 @@ fun MainCompassContent(
                         AdvancedControlsPanel(
                             mapView = mapView,
                             orientationAngle = uiState.mapOrientationOffset,
-                            onSetOrientation = onSetMapOrientationOffset
+                            onSetOrientation = onSetMapOrientationOffset,
+                            isMapAtCurrentLocation = uiState.isMapAtCurrentLocation,
+                            latitude = uiState.latitude,
+                            longitude = uiState.longitude,
+                            onReturnToCurrentLocation = onReturnToCurrentLocation
                         )
                     } else {
                         BottomInfoSection(uiState = uiState)
@@ -414,9 +427,13 @@ fun MainCompassContent(
             AnimatedContent(
                 targetState = uiState.isAdvancedMapMode,
                 transitionSpec = {
-                    (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                    (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
+                        animationSpec = tween(300)
+                    ))
                         .togetherWith(
-                            slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                            slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
+                                animationSpec = tween(300)
+                            )
                         )
                 },
                 modifier = Modifier
@@ -425,9 +442,19 @@ fun MainCompassContent(
                 label = "PortraitBannerTransition"
             ) { isAdvanced ->
                 if (isAdvanced) {
-                    MapTipBanner(uiState = uiState, modifier = Modifier.fillMaxSize().swipeToSwitchMode(onToggle = onToggleMapMode))
+                    MapTipBanner(
+                        uiState = uiState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .swipeToSwitchMode(onToggle = onToggleMapMode)
+                    )
                 } else {
-                    StatsBanner(uiState = uiState, modifier = Modifier.fillMaxSize().swipeToSwitchMode(onToggle = onToggleMapMode))
+                    StatsBanner(
+                        uiState = uiState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .swipeToSwitchMode(onToggle = onToggleMapMode)
+                    )
                 }
             }
 
@@ -473,9 +500,13 @@ fun MainCompassContent(
             AnimatedContent(
                 targetState = uiState.isAdvancedMapMode,
                 transitionSpec = {
-                    (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                    (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
+                        animationSpec = tween(300)
+                    ))
                         .togetherWith(
-                            slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                            slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
+                                animationSpec = tween(300)
+                            )
                         )
                 },
                 modifier = Modifier
@@ -491,7 +522,11 @@ fun MainCompassContent(
                         AdvancedControlsPanel(
                             mapView = mapView,
                             orientationAngle = uiState.mapOrientationOffset,
-                            onSetOrientation = onSetMapOrientationOffset
+                            onSetOrientation = onSetMapOrientationOffset,
+                            isMapAtCurrentLocation = uiState.isMapAtCurrentLocation,
+                            latitude = uiState.latitude,
+                            longitude = uiState.longitude,
+                            onReturnToCurrentLocation = onReturnToCurrentLocation
                         )
                     } else {
                         BottomInfoSection(uiState = uiState)
@@ -650,10 +685,22 @@ fun BottomInfoSection(
             }
         } else {
             val (labelRes, isTooLow) = when (uiState.sensorAccuracy) {
-                SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> Pair(R.string.qibla_accuracy_high, false)
-                SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> Pair(R.string.qibla_accuracy_medium, false)
+                SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> Pair(
+                    R.string.qibla_accuracy_high,
+                    false
+                )
+
+                SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> Pair(
+                    R.string.qibla_accuracy_medium,
+                    false
+                )
+
                 SensorManager.SENSOR_STATUS_ACCURACY_LOW -> Pair(R.string.qibla_accuracy_low, true)
-                SensorManager.SENSOR_STATUS_UNRELIABLE -> Pair(R.string.qibla_accuracy_unreliable, true)
+                SensorManager.SENSOR_STATUS_UNRELIABLE -> Pair(
+                    R.string.qibla_accuracy_unreliable,
+                    true
+                )
+
                 else -> Pair(R.string.qibla_accuracy_unreliable, true)
             }
 
@@ -759,16 +806,28 @@ fun AdvancedControlsPanel(
     mapView: MapView,
     orientationAngle: Float,
     onSetOrientation: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isMapAtCurrentLocation: Boolean = true,
+    latitude: Double? = null,
+    longitude: Double? = null,
+    onReturnToCurrentLocation: () -> Unit = {}
 ) {
-    var textValue by remember(orientationAngle) { mutableStateOf(String.format(Locale.US, "%.0f", orientationAngle)) }
+    var textValue by remember(orientationAngle) {
+        mutableStateOf(
+            String.format(
+                Locale.US,
+                "%.0f",
+                orientationAngle
+            )
+        )
+    }
     val keyboardController = LocalSoftwareKeyboardController.current
 
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Control buttons row: [Zoom Out] [Rotate CCW] [Angle Text] [Rotate CW] [Zoom In]
+        // Control buttons row: [Zoom Out] [Rotate CCW] [Angle Text] [Rotate CW] [Zoom In] [My Location]
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -858,36 +917,94 @@ fun AdvancedControlsPanel(
                     modifier = Modifier.size(20.dp)
                 )
             }
+
+            if (!isMapAtCurrentLocation) {
+                OutlinedIconButton(
+                    onClick = {
+                        val lat = latitude
+                        val lon = longitude
+                        if (lat != null && lon != null) {
+                            mapView.getMapAsync { map ->
+                                map.animateCamera(
+                                    CameraUpdateFactory.newCameraPosition(
+                                        CameraPosition.Builder()
+                                            .target(LatLng(lat, lon))
+                                            .zoom(17.0)
+                                            .bearing(orientationAngle.toDouble())
+                                            .build()
+                                    ),
+                                    1000
+                                )
+                            }
+                            onReturnToCurrentLocation()
+                        }
+                    },
+                    modifier = Modifier.size(40.dp),
+                    colors = IconButtonDefaults.outlinedIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_my_location),
+                        contentDescription = "Return to current location",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(4.dp))
 
+        val markers = listOf(-180f, -135f, -90f, -45f, 0f, 45f, 90f, 135f, 180f)
+        val sliderPadding = 20.dp
+
         Slider(
             value = orientationAngle,
-            onValueChange = { onSetOrientation(it) },
+            onValueChange = { newValue ->
+                val snapped = snapToMarkers(newValue, markers, threshold = 2f)
+                onSetOrientation(snapped)
+            },
             valueRange = -180f..180f,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = sliderPadding)
         )
 
-        val markers = listOf(-180f, -135f, -90f, -45f, 0f, 45f, 90f, 135f, 180f)
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = sliderPadding),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             markers.forEach { angle ->
-                Text(
-                    text = "${angle.toInt()}°",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = if (angle == 0f) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = 10.sp
-                    ),
+                Box(
                     modifier = Modifier
-                        .clickable { onSetOrientation(angle) }
-                        .padding(horizontal = 2.dp)
-                )
+                        .weight(1f)
+                        .clickable { onSetOrientation(angle) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "${angle.toInt()}°",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (angle == 0f) FontWeight.Bold else FontWeight.Normal,
+                            fontSize = 10.sp
+                        ),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
+}
+
+fun snapToMarkers(value: Float, markers: List<Float>, threshold: Float = 4f): Float {
+    for (marker in markers) {
+        if (abs(value - marker) <= threshold) {
+            return marker
+        }
+    }
+    return value
 }
 
 @Composable
@@ -1080,5 +1197,24 @@ fun AdvancedMapViewPreview() {
                 )
             }
         }
+    }
+}
+
+private fun addMarkerSafely(
+    map: MapLibreMap,
+    lat: Double,
+    lon: Double,
+    context: Context
+) {
+    try {
+        val iconFactory = IconFactory.getInstance(context)
+        val userIcon = iconFactory.fromResource(R.drawable.ic_map_user_location)
+        map.addMarker(
+            MarkerOptions()
+                .position(LatLng(lat, lon))
+                .icon(userIcon)
+        )
+    } catch (e: Exception) {
+        e.printStackTrace()
     }
 }

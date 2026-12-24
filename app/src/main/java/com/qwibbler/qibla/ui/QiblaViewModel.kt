@@ -33,7 +33,8 @@ data class QiblaUiState(
     val showLocationSettings: Boolean = false,
     val showCitySearch: Boolean = false,
     val showManualLocationDialog: Boolean = false,
-    val recentLocations: List<RecentLocation> = emptyList()
+    val recentLocations: List<RecentLocation> = emptyList(),
+    val isMapAtCurrentLocation: Boolean = true
 )
 
 class QiblaViewModel(application: Application) : AndroidViewModel(application) {
@@ -144,6 +145,14 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val distance = QiblaUtils.calculateDistanceToKaabaKm(latitude, longitude)
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 
+        val currentLat = _uiState.value.latitude
+        val currentLon = _uiState.value.longitude
+        val isAtCurrent = if (currentLat != null && currentLon != null) {
+            QiblaUtils.calculateDistanceMeters(latitude, longitude, currentLat, currentLon) < 15.0
+        } else {
+            true
+        }
+
         val targetNeedle = if (_uiState.value.isAdvancedMapMode) {
             -_uiState.value.mapOrientationOffset + bearing.toFloat()
         } else {
@@ -155,8 +164,13 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = _uiState.value.copy(
             qiblaBearing = bearing,
             distanceToKaabaKm = distance,
-            animatedNeedleRotation = currentNeedle + deltaNeedle
+            animatedNeedleRotation = currentNeedle + deltaNeedle,
+            isMapAtCurrentLocation = isAtCurrent
         )
+    }
+
+    fun returnToCurrentLocation() {
+        _uiState.value = _uiState.value.copy(isMapAtCurrentLocation = true)
     }
 
     private fun updateLocationState(lat: Double, lon: Double, city: String?, mode: String) {
