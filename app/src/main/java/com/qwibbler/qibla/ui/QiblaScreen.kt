@@ -2,9 +2,20 @@ package com.qwibbler.qibla.ui
 
 import android.content.res.Configuration
 import android.hardware.SensorManager
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +51,6 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
@@ -60,7 +70,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -78,7 +91,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
-import com.qwibbler.qibla.data.QiblaUtils
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.camera.CameraPosition
@@ -87,6 +99,7 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import java.util.Locale
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,22 +157,160 @@ fun QiblaScreen(
                     onRequestPermission = onRequestLocationPermission,
                     onOpenLocationSettings = onOpenLocationSettings
                 )
-            } else if (uiState.isAdvancedMapMode) {
-                AdvancedMapView(
+            } else {
+                MainCompassContent(
                     uiState = uiState,
+                    onToggleMapMode = onToggleMapMode,
                     onReturnToCurrentLocation = onReturnToCurrentLocation,
                     onMapCenterChanged = onMapCenterChanged,
                     onSetMapOrientationOffset = onSetMapOrientationOffset
                 )
-            } else {
-                StandardCompassView(uiState = uiState)
+            }
+        }
+    }
+}
+
+fun Modifier.swipeToSwitchMode(
+    mapBounds: Rect?,
+    swipeThreshold: Float = 80f,
+    onToggle: () -> Unit
+): Modifier = this.pointerInput(mapBounds) {
+    awaitPointerEventScope {
+        while (true) {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val isInsideMap = mapBounds?.contains(down.position) == true
+            if (isInsideMap) {
+                continue
+            }
+
+            var totalDrag = 0f
+            val pointerId = down.id
+            val initialX = down.position.x
+            var tracking = true
+
+            while (tracking) {
+                val event = awaitPointerEvent()
+                val pointerChange = event.changes.find { it.id == pointerId }
+                if (pointerChange == null || !pointerChange.pressed) {
+                    tracking = false
+                    if (abs(totalDrag) > swipeThreshold) {
+                        onToggle()
+                    }
+                } else {
+                    val dragAmount = pointerChange.position.x - pointerChange.previousPosition.x
+                    totalDrag += dragAmount
+                    if (abs(pointerChange.position.x - initialX) > 10f) {
+                        pointerChange.consume()
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-fun StandardCompassView(uiState: QiblaUiState) {
+fun MainCompassContent(
+    uiState: QiblaUiState,
+    onToggleMapMode: () -> Unit,
+    onReturnToCurrentLocation: () -> Unit,
+    onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
+    onSetMapOrientationOffset: (Float) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val initialLat = uiState.latitude ?: 21.422487
+    val initialLon = uiState.longitude ?: 39.826206
+
+    val mapView = remember {
+        MapView(context).apply {
+            onCreate(null)
+        }
+    }
+
+    var mapBounds by remember { mutableStateOf<Rect?>(null) }
+
+    DisposableEffect(lifecycleOwner, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onDestroy()
+        }
+    }
+
+    LaunchedEffect(uiState.isAdvancedMapMode) {
+        if (uiState.isAdvancedMapMode) {
+            mapView.onStart()
+            mapView.onResume()
+            mapView.requestLayout()
+            mapView.invalidate()
+        }
+    }
+
+    LaunchedEffect(mapView) {
+        mapView.getMapAsync { map ->
+            map.uiSettings.isRotateGesturesEnabled = false
+            map.uiSettings.isTiltGesturesEnabled = false
+            map.uiSettings.isZoomGesturesEnabled = false
+            map.uiSettings.isDoubleTapGesturesEnabled = false
+            map.uiSettings.isCompassEnabled = false
+            map.uiSettings.isLogoEnabled = false
+            map.uiSettings.isAttributionEnabled = false
+            map.uiSettings.isScrollGesturesEnabled = true
+
+            map.setStyle(
+                Style.Builder()
+                    .fromUri("https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json")
+            ) { _ ->
+                map.cameraPosition = CameraPosition.Builder()
+                    .target(LatLng(initialLat, initialLon))
+                    .zoom(17.0)
+                    .bearing(uiState.mapOrientationOffset.toDouble())
+                    .build()
+
+                try {
+                    val iconFactory = IconFactory.getInstance(context)
+                    val userIcon = iconFactory.fromResource(R.drawable.ic_map_user_location)
+                    map.addMarker(
+                        MarkerOptions()
+                            .position(LatLng(initialLat, initialLon))
+                            .icon(userIcon)
+                    )
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+
+            map.addOnCameraMoveListener {
+                val target = map.cameraPosition.target
+                if (target != null) {
+                    onMapCenterChanged(target.latitude, target.longitude)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(uiState.mapOrientationOffset) {
+        mapView.getMapAsync { map ->
+            if (abs(map.cameraPosition.bearing - uiState.mapOrientationOffset.toDouble()) > 0.01) {
+                val newPos = CameraPosition.Builder(map.cameraPosition)
+                    .bearing(uiState.mapOrientationOffset.toDouble())
+                    .build()
+                map.moveCamera(CameraUpdateFactory.newCameraPosition(newPos))
+            }
+        }
+    }
+
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -167,26 +318,44 @@ fun StandardCompassView(uiState: QiblaUiState) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                .swipeToSwitchMode(mapBounds = mapBounds, onToggle = onToggleMapMode)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left side: Compass
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
-                CompassWidget(
-                    uiState = uiState,
+                AnimatedContent(
+                    targetState = uiState.isAdvancedMapMode,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(300))
+                            .togetherWith(fadeOut(animationSpec = tween(300)))
+                    },
                     modifier = Modifier
                         .fillMaxHeight()
-                        .aspectRatio(1f)
-                )
+                        .aspectRatio(1f),
+                    label = "LandscapeCompassTransition"
+                ) { isAdvanced ->
+                    if (isAdvanced) {
+                        CompassMapWidget(
+                            uiState = uiState,
+                            mapView = mapView,
+                            onMapBoundsUpdated = { bounds -> mapBounds = bounds },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        CompassWidget(
+                            uiState = uiState,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
             }
 
-            // Right side: Everything else
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -196,43 +365,134 @@ fun StandardCompassView(uiState: QiblaUiState) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
-                StatsBanner(uiState = uiState)
+                AnimatedContent(
+                    targetState = uiState.isAdvancedMapMode,
+                    transitionSpec = {
+                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                            .togetherWith(
+                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                            )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "LandscapeBannerTransition"
+                ) { isAdvanced ->
+                    if (isAdvanced) {
+                        MapTipBanner(uiState = uiState)
+                    } else {
+                        StatsBanner(uiState = uiState)
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(16.dp))
-                BottomInfoSection(uiState = uiState)
+
+                AnimatedContent(
+                    targetState = uiState.isAdvancedMapMode,
+                    transitionSpec = {
+                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                            .togetherWith(
+                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                            )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = "LandscapeFooterTransition"
+                ) { isAdvanced ->
+                    if (isAdvanced) {
+                        AdvancedControlsPanel(
+                            mapView = mapView,
+                            orientationAngle = uiState.mapOrientationOffset,
+                            onSetOrientation = onSetMapOrientationOffset
+                        )
+                    } else {
+                        BottomInfoSection(uiState = uiState)
+                    }
+                }
             }
         }
     } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .swipeToSwitchMode(mapBounds = mapBounds, onToggle = onToggleMapMode)
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            StatsBanner(
-                uiState = uiState,
+            AnimatedContent(
+                targetState = uiState.isAdvancedMapMode,
+                transitionSpec = {
+                    (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                        .togetherWith(
+                            slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                        )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
-            )
+                    .height(80.dp),
+                label = "PortraitBannerTransition"
+            ) { isAdvanced ->
+                if (isAdvanced) {
+                    MapTipBanner(uiState = uiState, modifier = Modifier.fillMaxSize())
+                } else {
+                    StatsBanner(uiState = uiState, modifier = Modifier.fillMaxSize())
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            CompassWidget(
-                uiState = uiState,
+            AnimatedContent(
+                targetState = uiState.isAdvancedMapMode,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(300))
+                        .togetherWith(fadeOut(animationSpec = tween(300)))
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f)
-            )
+                    .aspectRatio(1f),
+                label = "PortraitCompassTransition"
+            ) { isAdvanced ->
+                if (isAdvanced) {
+                    CompassMapWidget(
+                        uiState = uiState,
+                        mapView = mapView,
+                        onMapBoundsUpdated = { bounds -> mapBounds = bounds },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    CompassWidget(
+                        uiState = uiState,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Box(
+            AnimatedContent(
+                targetState = uiState.isAdvancedMapMode,
+                transitionSpec = {
+                    (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(animationSpec = tween(300)))
+                        .togetherWith(
+                            slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(animationSpec = tween(300))
+                        )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                BottomInfoSection(uiState = uiState)
+                label = "PortraitFooterTransition"
+            ) { isAdvanced ->
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isAdvanced) {
+                        AdvancedControlsPanel(
+                            mapView = mapView,
+                            orientationAngle = uiState.mapOrientationOffset,
+                            onSetOrientation = onSetMapOrientationOffset
+                        )
+                    } else {
+                        BottomInfoSection(uiState = uiState)
+                    }
+                }
             }
         }
     }
@@ -290,6 +550,23 @@ fun CompassWidget(
     uiState: QiblaUiState,
     modifier: Modifier = Modifier
 ) {
+    val animatedBgRotation by animateFloatAsState(
+        targetValue = uiState.animatedCompassBgRotation,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "BgRotation"
+    )
+    val animatedNeedleRotation by animateFloatAsState(
+        targetValue = uiState.animatedNeedleRotation,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "NeedleRotation"
+    )
+
     Box(
         modifier = modifier.padding(8.dp),
         contentAlignment = Alignment.Center
@@ -300,7 +577,7 @@ fun CompassWidget(
             contentDescription = "Compass Background",
             modifier = Modifier
                 .fillMaxSize()
-                .rotate(uiState.animatedCompassBgRotation),
+                .rotate(animatedBgRotation),
             contentScale = ContentScale.Fit
         )
 
@@ -308,7 +585,7 @@ fun CompassWidget(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .rotate(uiState.animatedNeedleRotation),
+                .rotate(animatedNeedleRotation),
             contentAlignment = Alignment.Center
         ) {
             // Needle pointer body (theme colored)
@@ -386,188 +663,29 @@ fun BottomInfoSection(
 }
 
 @Composable
-fun AdvancedMapView(
-    uiState: QiblaUiState,
-    onReturnToCurrentLocation: () -> Unit,
-    onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
-    onSetMapOrientationOffset: (Float) -> Unit
-) {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    val initialLat = uiState.latitude ?: 21.422487
-    val initialLon = uiState.longitude ?: 39.826206
-
-    val mapView = remember {
-        MapView(context).apply {
-            onCreate(null)
-        }
-    }
-
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
-                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
-                else -> {}
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onDestroy()
-        }
-    }
-
-    LaunchedEffect(mapView) {
-        mapView.getMapAsync { map ->
-            map.uiSettings.isRotateGesturesEnabled = false
-            map.uiSettings.isTiltGesturesEnabled = false
-            map.uiSettings.isZoomGesturesEnabled = false
-            map.uiSettings.isDoubleTapGesturesEnabled = false
-            map.uiSettings.isCompassEnabled = false
-            map.uiSettings.isLogoEnabled = false
-            map.uiSettings.isAttributionEnabled = false
-            map.uiSettings.isScrollGesturesEnabled = true
-
-            map.setStyle(
-                Style.Builder()
-                    .fromUri("https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json")
-            ) { _ ->
-                map.cameraPosition = CameraPosition.Builder()
-                    .target(LatLng(initialLat, initialLon))
-                    .zoom(17.0)
-                    .bearing(uiState.mapOrientationOffset.toDouble())
-                    .build()
-
-                try {
-                    val iconFactory = IconFactory.getInstance(context)
-                    val userIcon = iconFactory.fromResource(R.drawable.ic_map_user_location)
-                    map.addMarker(
-                        MarkerOptions()
-                            .position(LatLng(initialLat, initialLon))
-                            .icon(userIcon)
-                    )
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
-
-            map.addOnCameraMoveListener {
-                val target = map.cameraPosition.target
-                if (target != null) {
-                    onMapCenterChanged(target.latitude, target.longitude)
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(uiState.mapOrientationOffset) {
-        mapView.getMapAsync { map ->
-            if (Math.abs(map.cameraPosition.bearing - uiState.mapOrientationOffset.toDouble()) > 0.01) {
-                val newPos = CameraPosition.Builder(map.cameraPosition)
-                    .bearing(uiState.mapOrientationOffset.toDouble())
-                    .build()
-                map.moveCamera(CameraUpdateFactory.newCameraPosition(newPos))
-            }
-        }
-    }
-
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    if (isLandscape) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                CompassMapWidget(
-                    uiState = uiState,
-                    mapView = mapView,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1f)
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(start = 16.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly
-            ) {
-                MapTipBanner(uiState = uiState)
-                Spacer(modifier = Modifier.height(16.dp))
-                AdvancedControlsPanel(
-                    mapView = mapView,
-                    orientationAngle = uiState.mapOrientationOffset,
-                    onSetOrientation = onSetMapOrientationOffset
-                )
-            }
-        }
-    } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            MapTipBanner(
-                uiState = uiState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(80.dp)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            CompassMapWidget(
-                uiState = uiState,
-                mapView = mapView,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                AdvancedControlsPanel(
-                    mapView = mapView,
-                    orientationAngle = uiState.mapOrientationOffset,
-                    onSetOrientation = onSetMapOrientationOffset
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun CompassMapWidget(
     uiState: QiblaUiState,
     mapView: MapView,
+    onMapBoundsUpdated: (Rect) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val animatedBgRotation by animateFloatAsState(
+        targetValue = uiState.animatedCompassBgRotation,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "BgRotation"
+    )
+    val animatedNeedleRotation by animateFloatAsState(
+        targetValue = uiState.animatedNeedleRotation,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "NeedleRotation"
+    )
+
     Box(
         modifier = modifier.padding(8.dp),
         contentAlignment = Alignment.Center
@@ -578,7 +696,7 @@ fun CompassMapWidget(
             contentDescription = "Compass Background",
             modifier = Modifier
                 .fillMaxSize()
-                .rotate(uiState.animatedCompassBgRotation),
+                .rotate(animatedBgRotation),
             contentScale = ContentScale.Fit
         )
 
@@ -586,7 +704,7 @@ fun CompassMapWidget(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .rotate(uiState.animatedNeedleRotation),
+                .rotate(animatedNeedleRotation),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -611,6 +729,18 @@ fun CompassMapWidget(
             modifier = Modifier
                 .fillMaxSize(0.6f)
                 .aspectRatio(1f)
+                .onGloballyPositioned { coordinates ->
+                    val pos = coordinates.positionInRoot()
+                    val size = coordinates.size
+                    onMapBoundsUpdated(
+                        Rect(
+                            left = pos.x,
+                            top = pos.y,
+                            right = pos.x + size.width.toFloat(),
+                            bottom = pos.y + size.height.toFloat()
+                        )
+                    )
+                }
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AndroidView(
@@ -906,7 +1036,7 @@ fun NoLocationStateView(
 @Composable
 fun StandardCompassViewPreview() {
     MaterialTheme {
-        StandardCompassView(
+        StatsBanner(
             uiState = QiblaUiState(
                 latitude = 21.422487,
                 longitude = 39.826206,
@@ -950,17 +1080,6 @@ fun AdvancedMapViewPreview() {
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Map Controls")
             }
         }
     }

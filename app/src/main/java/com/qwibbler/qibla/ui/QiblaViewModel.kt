@@ -144,16 +144,18 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val distance = QiblaUtils.calculateDistanceToKaabaKm(latitude, longitude)
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 
-        val needleRotation = if (_uiState.value.isAdvancedMapMode) {
+        val targetNeedle = if (_uiState.value.isAdvancedMapMode) {
             -_uiState.value.mapOrientationOffset + bearing.toFloat()
         } else {
             bearing.toFloat() - azimuth
         }
+        val currentNeedle = _uiState.value.animatedNeedleRotation
+        val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedle)
 
         _uiState.value = _uiState.value.copy(
             qiblaBearing = bearing,
             distanceToKaabaKm = distance,
-            animatedNeedleRotation = needleRotation
+            animatedNeedleRotation = currentNeedle + deltaNeedle
         )
     }
 
@@ -162,11 +164,13 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val distance = QiblaUtils.calculateDistanceToKaabaKm(lat, lon)
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 
-        val needleRotation = if (_uiState.value.isAdvancedMapMode) {
+        val targetNeedle = if (_uiState.value.isAdvancedMapMode) {
             -_uiState.value.mapOrientationOffset + bearing.toFloat()
         } else {
             bearing.toFloat() - azimuth
         }
+        val currentNeedle = _uiState.value.animatedNeedleRotation
+        val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedle)
 
         _uiState.value = _uiState.value.copy(
             latitude = lat,
@@ -175,7 +179,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
             locationMode = mode,
             qiblaBearing = bearing,
             distanceToKaabaKm = distance,
-            animatedNeedleRotation = needleRotation
+            animatedNeedleRotation = currentNeedle + deltaNeedle
         )
     }
 
@@ -194,13 +198,18 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val bearing = _uiState.value.qiblaBearing.toFloat()
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 
-        val bgRotation = if (newMode) -_uiState.value.mapOrientationOffset else -azimuth
-        val needleRotation = if (newMode) -_uiState.value.mapOrientationOffset + bearing else bearing - azimuth
+        val targetBg = if (newMode) -_uiState.value.mapOrientationOffset else -azimuth
+        val currentBg = _uiState.value.animatedCompassBgRotation
+        val deltaBg = QiblaUtils.getShortestAngleDelta(currentBg, targetBg)
+
+        val targetNeedle = if (newMode) -_uiState.value.mapOrientationOffset + bearing else bearing - azimuth
+        val currentNeedle = _uiState.value.animatedNeedleRotation
+        val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedle)
 
         _uiState.value = _uiState.value.copy(
             isAdvancedMapMode = newMode,
-            animatedCompassBgRotation = bgRotation,
-            animatedNeedleRotation = needleRotation
+            animatedCompassBgRotation = currentBg + deltaBg,
+            animatedNeedleRotation = currentNeedle + deltaNeedle
         )
     }
 
@@ -209,10 +218,15 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val bearing = _uiState.value.qiblaBearing.toFloat()
         val bgRotation = -clamped
         val needleRotation = -clamped + bearing
+        val currentBg = _uiState.value.animatedCompassBgRotation
+        val deltaBg = QiblaUtils.getShortestAngleDelta(currentBg, bgRotation)
+        val currentNeedle = _uiState.value.animatedNeedleRotation
+        val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, needleRotation)
+
         _uiState.value = _uiState.value.copy(
             mapOrientationOffset = clamped,
-            animatedCompassBgRotation = bgRotation,
-            animatedNeedleRotation = needleRotation
+            animatedCompassBgRotation = currentBg + deltaBg,
+            animatedNeedleRotation = currentNeedle + deltaNeedle
         )
     }
 
