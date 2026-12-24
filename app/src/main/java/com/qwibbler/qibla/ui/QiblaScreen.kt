@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -91,8 +92,7 @@ fun QiblaScreen(
                 AdvancedMapView(
                     uiState = uiState,
                     onReturnToCurrentLocation = onReturnToCurrentLocation,
-                    onMapCenterChanged = onMapCenterChanged,
-                    onOrientationOffsetChanged = onOrientationOffsetChanged
+                    onMapCenterChanged = onMapCenterChanged
                 )
             } else {
                 StandardCompassView(uiState = uiState)
@@ -169,15 +169,30 @@ fun StandardCompassView(uiState: QiblaUiState) {
                 contentScale = ContentScale.Fit
             )
 
-            // Rotated Qibla Pointer Needle
-            Image(
-                painter = painterResource(id = R.drawable.qibla_needle),
-                contentDescription = "Qibla Needle Pointer",
+            // Rotated Qibla Pointer Needle Container
+            Box(
                 modifier = Modifier
-                    .fillMaxSize(0.85f)
+                    .fillMaxSize()
                     .rotate(uiState.animatedNeedleRotation),
-                contentScale = ContentScale.Fit
-            )
+                contentAlignment = Alignment.Center
+            ) {
+                // Needle pointer body (theme colored)
+                Image(
+                    painter = painterResource(id = R.drawable.qibla_needle),
+                    contentDescription = "Qibla Needle Pointer",
+                    modifier = Modifier.fillMaxSize(),
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+                    contentScale = ContentScale.Fit
+                )
+
+                // Kaaba icon on the needle (black)
+                Image(
+                    painter = painterResource(id = R.drawable.qibla_kaaba),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
         }
 
         // Bottom info and calibration tip
@@ -220,8 +235,7 @@ fun StandardCompassView(uiState: QiblaUiState) {
 fun AdvancedMapView(
     uiState: QiblaUiState,
     onReturnToCurrentLocation: () -> Unit,
-    onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
-    onOrientationOffsetChanged: (Float) -> Unit
+    onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
