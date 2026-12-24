@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class QiblaUiState(
     val isAdvancedMapMode: Boolean = false,
@@ -135,7 +136,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     fun setManualLocation(latitude: Double, longitude: Double, cityName: String?) {
         updateLocationState(latitude, longitude, cityName, QiblaUtils.LOCATION_MODE_MANUAL)
         saveLocationToPrefs(latitude, longitude, cityName, QiblaUtils.LOCATION_MODE_MANUAL)
-        val name = cityName ?: String.format("%.2f, %.2f", latitude, longitude)
+        val name = cityName ?: String.format(Locale.getDefault(), "%.2f, %.2f", latitude, longitude)
         recentLocationsManager.addRecentLocation(RecentLocation(name, latitude, longitude))
         refreshRecentLocations()
     }
@@ -225,6 +226,11 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
             animatedCompassBgRotation = currentBg + deltaBg,
             animatedNeedleRotation = currentNeedle + deltaNeedle
         )
+    }
+
+    fun clearRecentLocations() {
+        recentLocationsManager.clearRecentLocations()
+        refreshRecentLocations()
     }
 
     fun setMapOrientationOffset(offset: Float) {

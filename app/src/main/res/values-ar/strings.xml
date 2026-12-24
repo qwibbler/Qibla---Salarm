@@ -1,6 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">القبلة</string>
-    <string name="menu_qibla">القبلة</string>
     <string name="qibla_location_not_set">الموقع غير محدد. يرجى تفعيل GPS أو تحديد مدينة لرؤية اتجاه القبلة.</string>
     <string name="qibla_sensors_unavailable">حساسات البوصلة غير متوفرة على هذا الجهاز.</string>
     <string name="qibla_calibration_tip">قم بمعايرة البوصلة بتحريك الجهاز على شكل حركة ∞.</string>
@@ -14,10 +14,21 @@
     <string name="qibla_mode_standard">قياسي</string>
     <string name="qibla_return_to_location">العودة إلى الموقع الحالي</string>
     <string name="qibla_map_tip">قم بتحريك الخريطة للتحقق من اتجاه القبلة من أي موقع</string>
-    <string name="qibla_north">ش</string>
-    <string name="qibla_precise_location_dialog_title">يُوصى بالموقع الدقيق</string>
-    <string name="qibla_precise_location_dialog_text">ستوفر خريطة القبلة المتقدمة نتائج أكثر دقة مع الموقع الدقيق.</string>
+
     <string name="qibla_precise_location_action_enable">تفعيل</string>
-    <string name="qibla_precise_location_action_continue">متابعة</string>
-    <string name="qibla_precise_location_upgrade_button">تفعيل الموقع الدقيق للخريطة</string>
+
+    <string name="label_set_location">تحديد الموقع</string>
+    <string name="salarm_current_location">الموقع الحالي</string>
+    <string name="salarm_currently_viewing_prefix">جاري عرض: %1$s</string>
+    <string name="search_city_hint">ابحث عن اسم المدينة…</string>
+    <string name="manual_coordinates">إحداثيات يدوية</string>
+    <string name="latitude_label">خط العرض</string>
+    <string name="longitude_label">خط الطول</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="clear">مسح</string>
+    <string name="recent_locations">المواقع الأخيرة</string>
+    <string name="distance_to_kaaba">المسافة إلى الكعبة: %1$.1f كم</string>
+    <string name="qibla_bearing_format">القبلة: %1$.1f°</string>
+    <string name="device_azimuth_format">الوجهة: %1$.1f°</string>
 </resources>

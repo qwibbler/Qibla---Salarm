@@ -25,7 +25,8 @@ fun QiblaLocationSettingsDialog(
     onUseCurrentLocation: () -> Unit,
     onOpenSearchCity: () -> Unit,
     onOpenManualLocation: () -> Unit,
-    onSelectRecentLocation: (RecentLocation) -> Unit
+    onSelectRecentLocation: (RecentLocation) -> Unit,
+    onClearRecentLocations: () -> Unit
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest
@@ -99,11 +100,20 @@ fun QiblaLocationSettingsDialog(
 
             if (recentLocations.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.recent_locations),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.recent_locations),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    TextButton(onClick = onClearRecentLocations) {
+                        Text(stringResource(R.string.clear))
+                    }
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -75,6 +75,9 @@ class MainActivity : ComponentActivity() {
                         onSelectRecentLocation = { recent ->
                             viewModel.setManualLocation(recent.latitude, recent.longitude, recent.name)
                             viewModel.setShowLocationSettings(false)
+                        },
+                        onClearRecentLocations = {
+                            viewModel.clearRecentLocations()
                         }
                     )
                 }

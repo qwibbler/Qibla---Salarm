@@ -1,6 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">قبلہ</string>
-    <string name="menu_qibla">قبلہ</string>
     <string name="qibla_location_not_set">لوکیشن سیٹ نہیں ہے۔ قبلہ کی سمت دیکھنے کے لیے براہ کرم GPS فعال کریں یا شہر منتخب کریں۔</string>
     <string name="qibla_sensors_unavailable">اس ڈیوائس پر قطب نما (کمپس) کے سینسرز دستیاب نہیں ہیں۔</string>
     <string name="qibla_calibration_tip">ڈیوائس کو ∞ کی شکل میں گھما کر کمپاس کی معائرت کریں۔</string>
@@ -14,10 +14,21 @@
     <string name="qibla_mode_standard">معیاری</string>
     <string name="qibla_return_to_location">موجودہ لوکیشن پر واپس جائیں</string>
     <string name="qibla_map_tip">کسی بھی مقام سے قبلہ کی سمت جانچنے کے لیے نقشہ کو پین (پھیریں) کریں</string>
-    <string name="qibla_north">شمال</string>
-    <string name="qibla_precise_location_dialog_title">دقیق (پریسائز) لوکیشن تجویز کردہ ہے</string>
-    <string name="qibla_precise_location_dialog_text">ایڈوانسڈ قبلہ نقشہ دقیق لوکیشن کے ساتھ زیادہ درست نتائج فراہم کرے گا۔</string>
+
     <string name="qibla_precise_location_action_enable">فعال کریں</string>
-    <string name="qibla_precise_location_action_continue">جاری رکھیں</string>
-    <string name="qibla_precise_location_upgrade_button">نقشے کے لیے دقیق لوکیشن فعال کریں</string>
+
+    <string name="label_set_location">لوکیشن سیٹ کریں</string>
+    <string name="salarm_current_location">موجودہ لوکیشن</string>
+    <string name="salarm_currently_viewing_prefix">موجودہ مشاہدہ: %1$s</string>
+    <string name="search_city_hint">شہر کا نام تلاش کریں…</string>
+    <string name="manual_coordinates">دستی مختصات</string>
+    <string name="latitude_label">عرض البلد</string>
+    <string name="longitude_label">طول البلد</string>
+    <string name="save">محفوظ کریں</string>
+    <string name="cancel">منسوخ کریں</string>
+    <string name="clear">صاف کریں</string>
+    <string name="recent_locations">حالیہ لوکیشنز</string>
+    <string name="distance_to_kaaba">خانہ کعبہ سے فاصلہ: %1$.1f کلومیٹر</string>
+    <string name="qibla_bearing_format">قبلہ: %1$.1f°</string>
+    <string name="device_azimuth_format">سمت: %1$.1f°</string>
 </resources>

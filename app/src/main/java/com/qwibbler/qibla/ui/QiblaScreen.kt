@@ -92,6 +92,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
 import org.maplibre.android.annotations.IconFactory
+import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -223,6 +224,8 @@ fun MainCompassContent(
         }
     }
 
+    var currentMarker by remember { mutableStateOf<Marker?>(null) }
+
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -277,7 +280,7 @@ fun MainCompassContent(
                     .bearing(uiState.mapOrientationOffset.toDouble())
                     .build()
 
-                addMarkerSafely(map, initialLat, initialLon, context)
+                currentMarker = addMarkerSafely(map, initialLat, initialLon, context)
             }
 
             map.addOnCameraMoveListener {
@@ -285,6 +288,27 @@ fun MainCompassContent(
                 if (target != null) {
                     onMapCenterChanged(target.latitude, target.longitude)
                 }
+            }
+        }
+    }
+
+    LaunchedEffect(uiState.latitude, uiState.longitude) {
+        val lat = uiState.latitude
+        val lon = uiState.longitude
+        if (lat != null && lon != null) {
+            mapView.getMapAsync { map ->
+                currentMarker?.remove()
+                currentMarker = addMarkerSafely(map, lat, lon, context)
+                map.animateCamera(
+                    CameraUpdateFactory.newCameraPosition(
+                        CameraPosition.Builder()
+                            .target(LatLng(lat, lon))
+                            .zoom(17.0)
+                            .bearing(uiState.mapOrientationOffset.toDouble())
+                            .build()
+                    ),
+                    1000
+                )
             }
         }
     }
@@ -576,7 +600,7 @@ fun StatsBanner(
             VerticalDivider(modifier = Modifier.height(36.dp))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val azimuthStr = uiState.deviceAzimuth?.let { String.format("%.1f°", it) } ?: "---"
+                val azimuthStr = uiState.deviceAzimuth?.let { String.format(Locale.getDefault(), "%.1f°", it) } ?: "---"
                 Text(
                     text = azimuthStr,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -947,7 +971,7 @@ fun AdvancedControlsPanel(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_my_location),
-                        contentDescription = "Return to current location",
+                        contentDescription = stringResource(R.string.qibla_return_to_location),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1200,21 +1224,28 @@ fun AdvancedMapViewPreview() {
     }
 }
 
+/**
+ * MapLibre SDK 13 core marker and icon factory APIs are deprecated in favor of the optional
+ * Annotation Plugin. Since this app only requires a single static user location marker,
+ * adding the annotation plugin dependency is unnecessary complexity.
+ */
+@Suppress("DEPRECATION")
 private fun addMarkerSafely(
     map: MapLibreMap,
     lat: Double,
     lon: Double,
     context: Context
-) {
+): Marker? {
     try {
         val iconFactory = IconFactory.getInstance(context)
         val userIcon = iconFactory.fromResource(R.drawable.ic_map_user_location)
-        map.addMarker(
+        return map.addMarker(
             MarkerOptions()
                 .position(LatLng(lat, lon))
                 .icon(userIcon)
         )
     } catch (e: Exception) {
         e.printStackTrace()
+        return null
     }
 }

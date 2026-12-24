@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.preference.PreferenceManager
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.core.content.edit
 
 data class RecentLocation(
     val name: String,
@@ -11,7 +12,7 @@ data class RecentLocation(
     val longitude: Double
 )
 
-class RecentLocationsManager(private val context: Context) {
+class RecentLocationsManager(context: Context) {
 
     private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
     private val key = "key_recent_locations"
@@ -37,7 +38,12 @@ class RecentLocationsManager(private val context: Context) {
 
     fun addRecentLocation(location: RecentLocation) {
         val current = getRecentLocations().toMutableList()
-        current.removeAll { it.name.equals(location.name, ignoreCase = true) || (it.latitude == location.latitude && it.longitude == location.longitude) }
+        current.removeAll {
+            it.name.equals(
+                location.name,
+                ignoreCase = true
+            ) || (it.latitude == location.latitude && it.longitude == location.longitude)
+        }
         current.add(0, location)
 
         if (current.size > 10) {
@@ -53,10 +59,10 @@ class RecentLocationsManager(private val context: Context) {
             array.put(obj)
         }
 
-        prefs.edit().putString(key, array.toString()).apply()
+        prefs.edit { putString(key, array.toString()) }
     }
 
     fun clearRecentLocations() {
-        prefs.edit().remove(key).apply()
+        prefs.edit { remove(key) }
     }
 }

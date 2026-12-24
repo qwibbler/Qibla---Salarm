@@ -1,6 +1,7 @@
 package com.qwibbler.qibla.data
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import com.batoulapps.adhan.Coordinates
 import com.batoulapps.adhan.Qibla
@@ -89,12 +90,12 @@ object QiblaUtils {
 
     fun saveLocation(context: Context, latitude: Double, longitude: Double, cityName: String?, mode: String) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        prefs.edit()
-            .putString(KEY_LATITUDE, latitude.toString())
-            .putString(KEY_LONGITUDE, longitude.toString())
-            .putString(KEY_CITY_NAME, cityName ?: "")
-            .putString(KEY_LOCATION_MODE, mode)
-            .apply()
+        prefs.edit {
+            putString(KEY_LATITUDE, latitude.toString())
+            putString(KEY_LONGITUDE, longitude.toString())
+            putString(KEY_CITY_NAME, cityName ?: "")
+            putString(KEY_LOCATION_MODE, mode)
+        }
     }
 
     fun getSavedCityName(context: Context): String? {
