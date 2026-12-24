@@ -1,9 +1,12 @@
 package com.qwibbler.qibla.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,11 +19,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -103,130 +107,193 @@ fun QiblaScreen(
 
 @Composable
 fun StandardCompassView(uiState: QiblaUiState) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        // Upper stats banner
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.fillMaxWidth()
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    if (isLandscape) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
+            // Left side: Compass
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
+                    .weight(1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Qibla Direction",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+                CompassWidget(
+                    uiState = uiState,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(1f)
+                )
+            }
 
-                VerticalDivider(modifier = Modifier.height(36.dp))
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val azimuthStr = uiState.deviceAzimuth?.let { String.format("%.1f°", it) } ?: "---"
-                    Text(
-                        text = azimuthStr,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    Text(
-                        text = "Device Heading",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+            // Right side: Everything else
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(start = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
+                StatsBanner(uiState = uiState)
+                Spacer(modifier = Modifier.height(16.dp))
+                BottomInfoSection(uiState = uiState)
             }
         }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            StatsBanner(uiState = uiState)
+            CompassWidget(
+                uiState = uiState,
+                modifier = Modifier.size(320.dp)
+            )
+            BottomInfoSection(uiState = uiState)
+        }
+    }
+}
 
-        // Compass Rose + Qibla Needle Box
+@Composable
+fun StatsBanner(
+    uiState: QiblaUiState,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Qibla Direction",
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+
+            VerticalDivider(modifier = Modifier.height(36.dp))
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val azimuthStr = uiState.deviceAzimuth?.let { String.format("%.1f°", it) } ?: "---"
+                Text(
+                    text = azimuthStr,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Text(
+                    text = "Device Heading",
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CompassWidget(
+    uiState: QiblaUiState,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.padding(8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // Rotated Compass Rose Dial Background
+        Image(
+            painter = painterResource(id = R.drawable.compass_bg),
+            contentDescription = "Compass Background",
+            modifier = Modifier
+                .fillMaxSize()
+                .rotate(uiState.animatedCompassBgRotation),
+            contentScale = ContentScale.Fit
+        )
+
+        // Rotated Qibla Pointer Needle Container
         Box(
             modifier = Modifier
-                .size(320.dp)
-                .padding(8.dp),
+                .fillMaxSize()
+                .rotate(uiState.animatedNeedleRotation),
             contentAlignment = Alignment.Center
         ) {
-            // Rotated Compass Rose Dial Background
+            // Needle pointer body (theme colored)
             Image(
-                painter = painterResource(id = R.drawable.compass_bg),
-                contentDescription = "Compass Background",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .rotate(uiState.animatedCompassBgRotation),
+                painter = painterResource(id = R.drawable.qibla_needle),
+                contentDescription = "Qibla Needle Pointer",
+                modifier = Modifier.fillMaxSize(),
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                 contentScale = ContentScale.Fit
             )
 
-            // Rotated Qibla Pointer Needle Container
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .rotate(uiState.animatedNeedleRotation),
-                contentAlignment = Alignment.Center
-            ) {
-                // Needle pointer body (theme colored)
-                Image(
-                    painter = painterResource(id = R.drawable.qibla_needle),
-                    contentDescription = "Qibla Needle Pointer",
-                    modifier = Modifier.fillMaxSize(),
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-                    contentScale = ContentScale.Fit
-                )
-
-                // Kaaba icon on the needle (black)
-                Image(
-                    painter = painterResource(id = R.drawable.qibla_kaaba),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-            }
-        }
-
-        // Bottom info and calibration tip
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = stringResource(R.string.distance_to_kaaba, uiState.distanceToKaabaKm),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
+            // Kaaba icon on the needle (black)
+            Image(
+                painter = painterResource(id = R.drawable.qibla_kaaba),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
             )
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(8.dp))
+@Composable
+fun BottomInfoSection(
+    uiState: QiblaUiState,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = stringResource(R.string.distance_to_kaaba, uiState.distanceToKaabaKm),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface
+        )
 
-            if (!uiState.isSensorAvailable) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.qibla_sensors_unavailable),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
-            } else {
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (!uiState.isSensorAvailable) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(
-                    text = stringResource(R.string.qibla_calibration_tip),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(R.string.qibla_sensors_unavailable),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(12.dp)
                 )
             }
+        } else {
+            Text(
+                text = stringResource(R.string.qibla_calibration_tip),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -5,11 +5,16 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
+import android.os.Build
+import android.view.Display
+import android.view.Surface
+import android.view.WindowManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class QiblaSensorManager(context: Context) : SensorEventListener {
+class QiblaSensorManager(private val context: Context) : SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
 
@@ -29,6 +34,7 @@ class QiblaSensorManager(context: Context) : SensorEventListener {
     private var hasGeomagnetic = false
 
     private val rotationMatrix = FloatArray(9)
+    private val remappedMatrix = FloatArray(9)
     private val orientationValues = FloatArray(3)
 
     fun startListening() {
@@ -48,10 +54,7 @@ class QiblaSensorManager(context: Context) : SensorEventListener {
         when (event.sensor.type) {
             Sensor.TYPE_ROTATION_VECTOR -> {
                 SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                SensorManager.getOrientation(rotationMatrix, orientationValues)
-                val azimuthDegrees = Math.toDegrees(orientationValues[0].toDouble()).toFloat()
-                val normalizedAzimuth = (azimuthDegrees + 360f) % 360f
-                _azimuth.value = normalizedAzimuth
+                processRotationMatrix()
             }
             Sensor.TYPE_ACCELEROMETER -> {
                 System.arraycopy(event.values, 0, gravityValues, 0, 3)
@@ -70,11 +73,42 @@ class QiblaSensorManager(context: Context) : SensorEventListener {
         if (hasGravity && hasGeomagnetic) {
             val success = SensorManager.getRotationMatrix(rotationMatrix, null, gravityValues, geomagneticValues)
             if (success) {
-                SensorManager.getOrientation(rotationMatrix, orientationValues)
-                val azimuthDegrees = Math.toDegrees(orientationValues[0].toDouble()).toFloat()
-                val normalizedAzimuth = (azimuthDegrees + 360f) % 360f
-                _azimuth.value = normalizedAzimuth
+                processRotationMatrix()
             }
+        }
+    }
+
+    private fun processRotationMatrix() {
+        val rotation = getDisplayRotation()
+        val (axisX, axisY) = when (rotation) {
+            Surface.ROTATION_90 -> Pair(SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X)
+            Surface.ROTATION_180 -> Pair(SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y)
+            Surface.ROTATION_270 -> Pair(SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X)
+            else -> Pair(SensorManager.AXIS_X, SensorManager.AXIS_Y)
+        }
+
+        val success = SensorManager.remapCoordinateSystem(rotationMatrix, axisX, axisY, remappedMatrix)
+        val matrixToUse = if (success) remappedMatrix else rotationMatrix
+
+        SensorManager.getOrientation(matrixToUse, orientationValues)
+        val azimuthDegrees = Math.toDegrees(orientationValues[0].toDouble()).toFloat()
+        val normalizedAzimuth = (azimuthDegrees + 360f) % 360f
+        _azimuth.value = normalizedAzimuth
+    }
+
+    private fun getDisplayRotation(): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                context.display.rotation
+            } catch (_: Exception) {
+                (context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
+                    ?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation
+                    ?: Surface.ROTATION_0
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+            windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
         }
     }
 
