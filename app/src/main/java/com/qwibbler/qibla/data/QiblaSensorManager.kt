@@ -111,7 +111,6 @@ class QiblaSensorManager(private val context: Context) : SensorEventListener {
                     ?: Surface.ROTATION_0
             }
         } else {
-            @Suppress("DEPRECATION")
             val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
             windowManager?.defaultDisplay?.rotation ?: Surface.ROTATION_0
         }

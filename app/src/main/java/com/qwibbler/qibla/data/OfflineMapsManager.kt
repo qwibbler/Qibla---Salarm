@@ -1,6 +1,8 @@
 package com.qwibbler.qibla.data
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONObject
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.offline.OfflineManager
@@ -22,6 +24,7 @@ data class OfflineMapItem(
 class OfflineMapsManager(private val context: Context) {
 
     private val offlineManager = OfflineManager.getInstance(context)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     fun fetchOfflineRegions(onResult: (List<OfflineMapItem>) -> Unit) {
         offlineManager.listOfflineRegions(object : OfflineManager.ListOfflineRegionsCallback {
@@ -30,7 +33,7 @@ class OfflineMapsManager(private val context: Context) {
                 if (offlineRegions != null) {
                     var remaining = offlineRegions.size
                     if (remaining == 0) {
-                        onResult(emptyList())
+                        mainHandler.post { onResult(emptyList()) }
                         return
                     }
 
@@ -59,7 +62,8 @@ class OfflineMapsManager(private val context: Context) {
                                     )
                                     remaining--
                                     if (remaining == 0) {
-                                        onResult(items)
+                                        val resultList = ArrayList(items)
+                                        mainHandler.post { onResult(resultList) }
                                     }
                                 }
                             }
@@ -68,19 +72,20 @@ class OfflineMapsManager(private val context: Context) {
                                 synchronized(items) {
                                     remaining--
                                     if (remaining == 0) {
-                                        onResult(items)
+                                        val resultList = ArrayList(items)
+                                        mainHandler.post { onResult(resultList) }
                                     }
                                 }
                             }
                         })
                     }
                 } else {
-                    onResult(emptyList())
+                    mainHandler.post { onResult(emptyList()) }
                 }
             }
 
             override fun onError(error: String) {
-                onResult(emptyList())
+                mainHandler.post { onResult(emptyList()) }
             }
         })
     }
@@ -95,10 +100,11 @@ class OfflineMapsManager(private val context: Context) {
     ) {
         val styleUrl = "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
         val delta = 0.08
-        val bounds = LatLngBounds.from(
-            centerLat + delta, centerLon + delta,
-            centerLat - delta, centerLon - delta
-        )
+        val north = (centerLat + delta).coerceIn(-85.0, 85.0)
+        val south = (centerLat - delta).coerceIn(-85.0, 85.0)
+        val east = (centerLon + delta).coerceIn(-180.0, 180.0)
+        val west = (centerLon - delta).coerceIn(-180.0, 180.0)
+        val bounds = LatLngBounds.from(north, east, south, west)
         val density = context.resources.displayMetrics.density
 
         val definition = OfflineTilePyramidRegionDefinition(
@@ -137,20 +143,26 @@ class OfflineMapsManager(private val context: Context) {
                                 region = offlineRegion
                             )
 
-                            onProgress(item)
+                            mainHandler.post {
+                                onProgress(item)
 
-                            if (isComplete) {
-                                offlineRegion.setObserver(null)
-                                onComplete()
+                                if (isComplete) {
+                                    offlineRegion.setObserver(null)
+                                    onComplete()
+                                }
                             }
                         }
 
                         override fun onError(error: OfflineRegionError) {
-                            onError(error.message ?: "Download error")
+                            mainHandler.post {
+                                onError(error.message)
+                            }
                         }
 
                         override fun mapboxTileCountLimitExceeded(limit: Long) {
-                            onError("Tile count limit exceeded ($limit)")
+                            mainHandler.post {
+                                onError("Tile count limit exceeded ($limit)")
+                            }
                         }
                     })
 
@@ -158,7 +170,9 @@ class OfflineMapsManager(private val context: Context) {
                 }
 
                 override fun onError(error: String) {
-                    onError(error)
+                    mainHandler.post {
+                        onError(error)
+                    }
                 }
             }
         )
@@ -167,11 +181,11 @@ class OfflineMapsManager(private val context: Context) {
     fun deleteRegion(region: OfflineRegion, onDeleted: () -> Unit, onError: (String) -> Unit) {
         region.delete(object : OfflineRegion.OfflineRegionDeleteCallback {
             override fun onDelete() {
-                onDeleted()
+                mainHandler.post { onDeleted() }
             }
 
             override fun onError(error: String) {
-                onError(error)
+                mainHandler.post { onError(error) }
             }
         })
     }
@@ -182,7 +196,7 @@ class OfflineMapsManager(private val context: Context) {
             val jsonStr = String(metadata, Charsets.UTF_8)
             val json = JSONObject(jsonStr)
             json.optString("name", "Offline Map")
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             "Offline Map"
         }
     }

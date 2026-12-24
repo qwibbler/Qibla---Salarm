@@ -53,6 +53,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
@@ -153,6 +154,7 @@ fun QiblaScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .swipeUpFromBottomToOpenSettings(onOpenSettings = onOpenLocationSettings)
         ) {
             if (uiState.latitude == null || uiState.longitude == null) {
                 NoLocationStateView(
@@ -167,6 +169,55 @@ fun QiblaScreen(
                     onMapCenterChanged = onMapCenterChanged,
                     onSetMapOrientationOffset = onSetMapOrientationOffset
                 )
+            }
+
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp)
+                    .width(48.dp)
+                    .height(4.dp)
+                    .clickable { onOpenLocationSettings() },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+            ) {}
+        }
+    }
+}
+
+fun Modifier.swipeUpFromBottomToOpenSettings(
+    swipeThreshold: Float = 70f,
+    onOpenSettings: () -> Unit
+): Modifier = this.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val initialY = down.position.y
+            val containerHeight = size.height
+            val isBottomRegion = initialY >= containerHeight * 0.70f
+
+            var totalDragX = 0f
+            var totalDragY = 0f
+            val pointerId = down.id
+            var tracking = true
+
+            while (tracking) {
+                val event = awaitPointerEvent()
+                val pointerChange = event.changes.find { it.id == pointerId }
+                if (pointerChange == null || !pointerChange.pressed) {
+                    tracking = false
+                    if (isBottomRegion && totalDragY < -swipeThreshold && abs(totalDragY) > abs(totalDragX)) {
+                        onOpenSettings()
+                    }
+                } else {
+                    val dragAmountX = pointerChange.position.x - pointerChange.previousPosition.x
+                    val dragAmountY = pointerChange.position.y - pointerChange.previousPosition.y
+                    totalDragX += dragAmountX
+                    totalDragY += dragAmountY
+                    if (isBottomRegion && totalDragY < -10f && abs(totalDragY) > abs(totalDragX)) {
+                        pointerChange.consume()
+                    }
+                }
             }
         }
     }

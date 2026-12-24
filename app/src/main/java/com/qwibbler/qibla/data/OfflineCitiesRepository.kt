@@ -72,11 +72,13 @@ class OfflineCitiesRepository(private val context: Context) {
     }
 
     fun searchCities(query: String): List<OfflineCity> {
-        if (query.isBlank()) return emptyList()
         val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            return citiesList.sortedBy { it.name }
+        }
         return citiesList.filter { city ->
             city.name.contains(trimmed, ignoreCase = true) ||
                     city.country.contains(trimmed, ignoreCase = true)
-        }.take(30)
+        }
     }
 }

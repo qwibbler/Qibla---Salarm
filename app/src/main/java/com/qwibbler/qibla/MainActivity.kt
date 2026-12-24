@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.qwibbler.qibla.ui.CitySearchDialog
+import com.qwibbler.qibla.ui.DownloadMapDialog
 import com.qwibbler.qibla.ui.ManualLocationDialog
 import com.qwibbler.qibla.ui.QiblaScreen
 import com.qwibbler.qibla.ui.QiblaSettingsDialog
@@ -84,14 +85,28 @@ class MainActivity : ComponentActivity() {
                         onClearRecentLocations = {
                             viewModel.clearRecentLocations()
                         },
-                        onDownloadMapForCurrentLocation = {
-                            viewModel.downloadCurrentLocationMap()
+                        onOpenDownloadMap = {
+                            viewModel.setShowDownloadMapDialog(true)
                         },
                         onDeleteOfflineMap = { item ->
                             viewModel.deleteOfflineMap(item)
                         },
                         onRequestLocationPermission = {
                             requestLocationPermissions()
+                        }
+                    )
+                }
+
+                if (uiState.showDownloadMapDialog) {
+                    DownloadMapDialog(
+                        currentLatitude = uiState.latitude,
+                        currentLongitude = uiState.longitude,
+                        currentCityName = uiState.cityName,
+                        recentLocations = uiState.recentLocations,
+                        onDismissRequest = { viewModel.setShowDownloadMapDialog(false) },
+                        onLocationSelected = { lat, lon, name ->
+                            viewModel.setShowDownloadMapDialog(false)
+                            viewModel.downloadMapForLocation(lat, lon, name)
                         }
                     )
                 }

@@ -43,7 +43,11 @@
     <string name="search_online_prompt">البحث عبر الإنترنت عن \"%1$s\"</string>
     <string name="no_offline_cities_found">لم يتم العثور على مدن مطابقة بدون إنترنت.</string>
     <string name="offline_maps">الخرائط المحفوظة</string>
-    <string name="download_map_for_location">تنزيل خريطة للموقع</string>
+    <string name="download_map">تنزيل خريطة</string>
+    <string name="download_map_for_location">تنزيل خريطة</string>
+    <string name="download_map_subtitle">حدد موقعًا لتنزيل خرائط بدون إنترنت</string>
+    <string name="use_current_location">استخدام الموقع الحالي</string>
+    <string name="enter_coordinates">إدخال إحداثيات مخصصة</string>
     <string name="downloading_map">جاري تنزيل الخريطة… (%1$.0f%%)</string>
     <string name="delete_offline_map">حذف الخريطة</string>
     <string name="no_offline_maps">لا توجد خرائط محملة بدون إنترنت.</string>

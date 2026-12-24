@@ -36,6 +36,7 @@ data class QiblaUiState(
     val showLocationSettings: Boolean = false,
     val showCitySearch: Boolean = false,
     val showManualLocationDialog: Boolean = false,
+    val showDownloadMapDialog: Boolean = false,
     val recentLocations: List<RecentLocation> = emptyList(),
     val isMapAtCurrentLocation: Boolean = true,
     val hasGpsPermission: Boolean = false,
@@ -284,7 +285,10 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val lat = _uiState.value.latitude ?: 21.422487
         val lon = _uiState.value.longitude ?: 39.826206
         val name = _uiState.value.cityName ?: String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
+        downloadMapForLocation(lat, lon, name)
+    }
 
+    fun downloadMapForLocation(lat: Double, lon: Double, name: String) {
         _uiState.value = _uiState.value.copy(isDownloadingMap = true, downloadProgress = 0f)
         offlineMapsManager.downloadMapArea(
             name = name,
@@ -326,5 +330,9 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setShowManualLocationDialog(show: Boolean) {
         _uiState.value = _uiState.value.copy(showManualLocationDialog = show)
+    }
+
+    fun setShowDownloadMapDialog(show: Boolean) {
+        _uiState.value = _uiState.value.copy(showDownloadMapDialog = show)
     }
 }

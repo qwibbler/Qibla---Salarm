@@ -43,7 +43,11 @@
     <string name="search_online_prompt">\"%1$s\" کے لیے آن لائن تلاش کریں</string>
     <string name="no_offline_cities_found">آف لائن شہروں میں سے کچھ نہیں ملا۔</string>
     <string name="offline_maps">آف لائن نقشے</string>
-    <string name="download_map_for_location">اس لوکیشن کے لیے نقشہ ڈاؤن لوڈ کریں</string>
+    <string name="download_map">نقشہ ڈاؤن لوڈ کریں</string>
+    <string name="download_map_for_location">نقشہ ڈاؤن لوڈ کریں</string>
+    <string name="download_map_subtitle">آف لائن نقشے کے لیے جگہ منتخب کریں</string>
+    <string name="use_current_location">موجودہ لوکیشن استعمال کریں</string>
+    <string name="enter_coordinates">کسٹم مختصات درج کریں</string>
     <string name="downloading_map">نقشہ ڈاؤن لوڈ ہو رہا ہے… (%1$.0f%%)</string>
     <string name="delete_offline_map">نقشہ ڈیلیٹ کریں</string>
     <string name="no_offline_maps">ابھی تک کوئی آف لائن نقشہ ڈاؤن لوڈ نہیں ہوا۔</string>

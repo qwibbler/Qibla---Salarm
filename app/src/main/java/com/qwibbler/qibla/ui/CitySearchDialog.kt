@@ -1,16 +1,38 @@
 package com.qwibbler.qibla.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocationCity
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.NominatimClient
 import com.qwibbler.qibla.data.OfflineCitiesRepository
-import com.qwibbler.qibla.data.OfflineCity
 import com.qwibbler.qibla.data.SearchCityResult
 import kotlinx.coroutines.launch
 
@@ -34,7 +55,7 @@ fun CitySearchDialog(
     val repository = remember { OfflineCitiesRepository(context) }
 
     var query by remember { mutableStateOf("") }
-    var offlineResults by remember { mutableStateOf<List<OfflineCity>>(emptyList()) }
+    var offlineResults by remember { mutableStateOf(repository.searchCities("")) }
     var onlineResults by remember { mutableStateOf<List<SearchCityResult>>(emptyList()) }
     var isSearchingOnline by remember { mutableStateOf(false) }
     var hasSearchedOnline by remember { mutableStateOf(false) }
@@ -79,11 +100,7 @@ fun CitySearchDialog(
                         query = newQuery
                         onlineResults = emptyList()
                         hasSearchedOnline = false
-                        offlineResults = if (newQuery.trim().length >= 2) {
-                            repository.searchCities(newQuery)
-                        } else {
-                            emptyList()
-                        }
+                        offlineResults = repository.searchCities(newQuery)
                     },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.search_city_hint)) },
@@ -118,36 +135,37 @@ fun CitySearchDialog(
                                 )
                             }
                             items(offlineResults) { city ->
-                                Column(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            val nameWithCountry = if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
-                                            onCitySelected(city.latitude, city.longitude, nameWithCountry)
+                                            val nameWithCountry =
+                                                if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
+                                            onCitySelected(
+                                                city.latitude,
+                                                city.longitude,
+                                                nameWithCountry
+                                            )
                                         }
-                                        .padding(vertical = 10.dp, horizontal = 8.dp)
+                                        .padding(vertical = 8.dp, horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        modifier = Modifier.fillMaxWidth()
+                                    Column(
+                                        modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
                                             text = city.name,
-                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontWeight = FontWeight.Medium
+                                            )
                                         )
-                                        AssistChip(
-                                            onClick = {},
-                                            label = { Text("Offline", style = MaterialTheme.typography.labelSmall) },
-                                            leadingIcon = { Icon(Icons.Default.LocationCity, contentDescription = null, modifier = Modifier.size(14.dp)) }
-                                        )
-                                    }
-                                    if (city.country.isNotEmpty()) {
-                                        Text(
-                                            text = city.country,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        if (city.country.isNotEmpty()) {
+                                            Text(
+                                                text = city.country,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                                 HorizontalDivider()
@@ -182,9 +200,13 @@ fun CitySearchDialog(
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
-                                            text = stringResource(R.string.search_online_prompt, query.trim()),
+                                            text = stringResource(
+                                                R.string.search_online_prompt,
+                                                query.trim()
+                                            ),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
                                 }
@@ -201,24 +223,35 @@ fun CitySearchDialog(
                                 )
                             }
                             items(onlineResults) { item ->
-                                Column(
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable {
-                                            onCitySelected(item.latitude, item.longitude, item.cityName)
+                                            onCitySelected(
+                                                item.latitude,
+                                                item.longitude,
+                                                item.cityName
+                                            )
                                         }
-                                        .padding(vertical = 10.dp, horizontal = 8.dp)
+                                        .padding(vertical = 8.dp, horizontal = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = item.cityName,
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                    if (item.displayName.isNotEmpty()) {
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
                                         Text(
-                                            text = item.displayName,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            text = item.cityName,
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontWeight = FontWeight.Medium
+                                            )
                                         )
+                                        if (item.displayName.isNotEmpty()) {
+                                            Text(
+                                                text = item.displayName,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                                 HorizontalDivider()

@@ -43,7 +43,11 @@
     <string name="search_online_prompt">Search online for \"%1$s\"</string>
     <string name="no_offline_cities_found">No offline cities match your search.</string>
     <string name="offline_maps">Offline Maps</string>
-    <string name="download_map_for_location">Download Map for Location</string>
+    <string name="download_map">Download Map</string>
+    <string name="download_map_for_location">Download Map</string>
+    <string name="download_map_subtitle">Select a location to download offline map tiles</string>
+    <string name="use_current_location">Use Current Location</string>
+    <string name="enter_coordinates">Enter Custom Coordinates</string>
     <string name="downloading_map">Downloading map… (%1$.0f%%)</string>
     <string name="delete_offline_map">Delete Map</string>
     <string name="no_offline_maps">No offline maps downloaded yet.</string>
