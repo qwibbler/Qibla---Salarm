@@ -171,18 +171,12 @@ fun QiblaScreen(
 }
 
 fun Modifier.swipeToSwitchMode(
-    mapBounds: Rect?,
     swipeThreshold: Float = 80f,
     onToggle: () -> Unit
-): Modifier = this.pointerInput(mapBounds) {
+): Modifier = this.pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             val down = awaitFirstDown(requireUnconsumed = false)
-            val isInsideMap = mapBounds?.contains(down.position) == true
-            if (isInsideMap) {
-                continue
-            }
-
             var totalDrag = 0f
             val pointerId = down.id
             val initialX = down.position.x
@@ -228,8 +222,6 @@ fun MainCompassContent(
         }
     }
 
-    var mapBounds by remember { mutableStateOf<Rect?>(null) }
-
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -267,8 +259,8 @@ fun MainCompassContent(
         mapView.getMapAsync { map ->
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isTiltGesturesEnabled = false
-            map.uiSettings.isZoomGesturesEnabled = false
-            map.uiSettings.isDoubleTapGesturesEnabled = false
+            map.uiSettings.isZoomGesturesEnabled = true
+            map.uiSettings.isDoubleTapGesturesEnabled = true
             map.uiSettings.isCompassEnabled = false
             map.uiSettings.isLogoEnabled = false
             map.uiSettings.isAttributionEnabled = false
@@ -324,7 +316,6 @@ fun MainCompassContent(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .swipeToSwitchMode(mapBounds = mapBounds, onToggle = onToggleMapMode)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
@@ -350,7 +341,6 @@ fun MainCompassContent(
                         CompassMapWidget(
                             uiState = uiState,
                             mapView = mapView,
-                            onMapBoundsUpdated = { bounds -> mapBounds = bounds },
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {
@@ -383,13 +373,13 @@ fun MainCompassContent(
                     label = "LandscapeBannerTransition"
                 ) { isAdvanced ->
                     if (isAdvanced) {
-                        MapTipBanner(uiState = uiState)
+                        MapTipBanner(uiState = uiState, modifier = Modifier.swipeToSwitchMode(onToggle = onToggleMapMode))
                     } else {
-                        StatsBanner(uiState = uiState)
+                        StatsBanner(uiState = uiState, modifier = Modifier.swipeToSwitchMode(onToggle = onToggleMapMode))
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp).swipeToSwitchMode(onToggle = onToggleMapMode))
 
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
@@ -418,7 +408,6 @@ fun MainCompassContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .swipeToSwitchMode(mapBounds = mapBounds, onToggle = onToggleMapMode)
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -436,13 +425,18 @@ fun MainCompassContent(
                 label = "PortraitBannerTransition"
             ) { isAdvanced ->
                 if (isAdvanced) {
-                    MapTipBanner(uiState = uiState, modifier = Modifier.fillMaxSize())
+                    MapTipBanner(uiState = uiState, modifier = Modifier.fillMaxSize().swipeToSwitchMode(onToggle = onToggleMapMode))
                 } else {
-                    StatsBanner(uiState = uiState, modifier = Modifier.fillMaxSize())
+                    StatsBanner(uiState = uiState, modifier = Modifier.fillMaxSize().swipeToSwitchMode(onToggle = onToggleMapMode))
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(
+                modifier = Modifier
+                    .height(12.dp)
+                    .fillMaxWidth()
+                    .swipeToSwitchMode(onToggle = onToggleMapMode)
+            )
 
             AnimatedContent(
                 targetState = uiState.isAdvancedMapMode,
@@ -459,7 +453,6 @@ fun MainCompassContent(
                     CompassMapWidget(
                         uiState = uiState,
                         mapView = mapView,
-                        onMapBoundsUpdated = { bounds -> mapBounds = bounds },
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -470,7 +463,12 @@ fun MainCompassContent(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(
+                modifier = Modifier
+                    .height(12.dp)
+                    .fillMaxWidth()
+                    .swipeToSwitchMode(onToggle = onToggleMapMode)
+            )
 
             AnimatedContent(
                 targetState = uiState.isAdvancedMapMode,
@@ -500,6 +498,13 @@ fun MainCompassContent(
                     }
                 }
             }
+
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.5f)
+                    .swipeToSwitchMode(onToggle = onToggleMapMode)
+            )
         }
     }
 }
@@ -672,7 +677,6 @@ fun BottomInfoSection(
 fun CompassMapWidget(
     uiState: QiblaUiState,
     mapView: MapView,
-    onMapBoundsUpdated: (Rect) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val animatedBgRotation by animateFloatAsState(
@@ -735,18 +739,6 @@ fun CompassMapWidget(
             modifier = Modifier
                 .fillMaxSize(0.6f)
                 .aspectRatio(1f)
-                .onGloballyPositioned { coordinates ->
-                    val pos = coordinates.positionInRoot()
-                    val size = coordinates.size
-                    onMapBoundsUpdated(
-                        Rect(
-                            left = pos.x,
-                            top = pos.y,
-                            right = pos.x + size.width.toFloat(),
-                            bottom = pos.y + size.height.toFloat()
-                        )
-                    )
-                }
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AndroidView(
