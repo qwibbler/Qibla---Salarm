@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">قبلہ</string>
+    <string name="menu_qibla">قبلہ</string>
+    <string name="qibla_location_not_set">لوکیشن سیٹ نہیں ہے۔ قبلہ کی سمت دیکھنے کے لیے براہ کرم GPS فعال کریں یا شہر منتخب کریں۔</string>
+    <string name="qibla_sensors_unavailable">اس ڈیوائس پر قطب نما (کمپاس) کے سینسرز دستیاب نہیں ہیں۔</string>
+    <string name="qibla_calibration_tip">ڈیوائس کو ∞ کی شکل میں گھما کر کمپاس کی معائرت (کیلیبریشن) کریں۔</string>
+    <string name="qibla_mode_advanced">اعلیٰ (ایڈوانسڈ)</string>
+    <string name="qibla_mode_standard">معیاری</string>
+    <string name="qibla_return_to_location">موجودہ لوکیشن پر واپس جائیں</string>
+    <string name="qibla_map_tip">کسی بھی مقام سے قبلہ کی سمت جانچنے کے لیے نقشہ کو پین (پھیریں) کریں</string>
+    <string name="qibla_north">شمال</string>
+    <string name="qibla_precise_location_dialog_title">دقیق (پریسائز) لوکیشن تجویز کردہ ہے</string>
+    <string name="qibla_precise_location_dialog_text">ایڈوانسڈ قبلہ نقشہ دقیق لوکیشن کے ساتھ زیادہ درست نتائج فراہم کرے گا۔</string>
+    <string name="qibla_precise_location_action_enable">فعال کریں</string>
+    <string name="qibla_precise_location_action_continue">جاری رکھیں</string>
+    <string name="qibla_precise_location_upgrade_button">نقشے کے لیے دقیق لوکیشن فعال کریں</string>
+</resources>

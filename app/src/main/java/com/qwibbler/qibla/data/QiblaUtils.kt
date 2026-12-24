@@ -1,0 +1,92 @@
+package com.qwibbler.qibla.data
+
+import android.content.Context
+import androidx.preference.PreferenceManager
+import com.batoulapps.adhan.Coordinates
+import com.batoulapps.adhan.Qibla
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+object QiblaUtils {
+    const val KAABA_LATITUDE = 21.422487
+    const val KAABA_LONGITUDE = 39.826206
+
+    const val KEY_LATITUDE = "salah_latitude"
+    const val KEY_LONGITUDE = "salah_longitude"
+    const val KEY_CITY_NAME = "salah_city_name"
+    const val KEY_LOCATION_MODE = "salah_location_mode"
+    
+    const val LOCATION_MODE_AUTO = "auto"
+    const val LOCATION_MODE_MANUAL = "manual"
+
+    /**
+     * Calculates Qibla direction in degrees (0 to 360) clockwise from True North.
+     */
+    fun calculateQiblaBearing(latitude: Double, longitude: Double): Double {
+        val coordinates = Coordinates(latitude, longitude)
+        return Qibla(coordinates).direction
+    }
+
+    /**
+     * Calculates distance to Kaaba in kilometers using the Haversine formula.
+     */
+    fun calculateDistanceToKaabaKm(latitude: Double, longitude: Double): Double {
+        val earthRadiusKm = 6371.0
+        val dLat = Math.toRadians(KAABA_LATITUDE - latitude)
+        val dLon = Math.toRadians(KAABA_LONGITUDE - longitude)
+        val lat1Rad = Math.toRadians(latitude)
+        val lat2Rad = Math.toRadians(KAABA_LATITUDE)
+
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+                sin(dLon / 2) * sin(dLon / 2) * cos(lat1Rad) * cos(lat2Rad)
+        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+        return earthRadiusKm * c
+    }
+
+    /**
+     * Calculates minimal rotational delta to prevent 360 flip artifacts.
+     */
+    fun getShortestAngleDelta(currentRotation: Float, targetAngle: Float): Float {
+        var diff = (targetAngle - currentRotation) % 360f
+        if (diff > 180f) diff -= 360f
+        else if (diff < -180f) diff += 360f
+        return diff
+    }
+
+    fun getSavedCoordinates(context: Context): Pair<Double, Double>? {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val latStr = prefs.getString(KEY_LATITUDE, null)
+        val lonStr = prefs.getString(KEY_LONGITUDE, null)
+        if (latStr != null && lonStr != null) {
+            val lat = latStr.toDoubleOrNull()
+            val lon = lonStr.toDoubleOrNull()
+            if (lat != null && lon != null) {
+                return Pair(lat, lon)
+            }
+        }
+        return null
+    }
+
+    fun saveLocation(context: Context, latitude: Double, longitude: Double, cityName: String?, mode: String) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit()
+            .putString(KEY_LATITUDE, latitude.toString())
+            .putString(KEY_LONGITUDE, longitude.toString())
+            .putString(KEY_CITY_NAME, cityName ?: "")
+            .putString(KEY_LOCATION_MODE, mode)
+            .apply()
+    }
+
+    fun getSavedCityName(context: Context): String? {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(KEY_CITY_NAME, null)
+    }
+
+    fun getLocationMode(context: Context): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(KEY_LOCATION_MODE, LOCATION_MODE_AUTO) ?: LOCATION_MODE_AUTO
+    }
+}

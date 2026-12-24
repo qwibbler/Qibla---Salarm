@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="960dp"
+    android:height="960dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+
+    <path
+        android:fillColor="#ffffff"
+        android:fillType="evenOdd"
+        android:pathData="m377.01,231.3 l50.11,226.2 52.61,21.79z"
+        android:strokeWidth="2.22388"
+        android:strokeColor="#ffffff"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="m376.97,231.32 l124.51,195.39 -21.79,52.61z"
+        android:strokeWidth="2.22388"
+        android:strokeColor="#ffffff"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="m479.99,190.11 c-159.95,0 -289.62,129.68 -289.62,289.63 0,159.96 129.67,289.63 289.62,289.63 159.96,0 289.63,-129.67 289.63,-289.63 0,-159.95 -129.67,-289.63 -289.63,-289.63z m0,11.12 c153.81,0 278.51,124.7 278.51,278.51 0,153.81 -124.7,278.51 -278.51,278.51 -153.81,0 -278.51,-124.7 -278.51,-278.51 0,-153.81 124.7,-278.51 278.51,-278.51z"
+        android:strokeWidth="2.22388" />
+
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="m479.99,44.755 c-240.23,0 -434.98,194.75 -434.98,434.98s194.75,434.98 434.98,434.98 434.98,-194.75 434.98,-434.98 -194.75,-434.98 -434.98,-434.98z m0,11.12 c234.09,0 423.86,189.77 423.86,423.86 0,234.09 -189.77,423.86 -423.86,423.86 -234.09,0 -423.86,-189.77 -423.86,-423.86 0,-234.09 189.77,-423.86 423.86,-423.86z"
+        android:strokeWidth="2.22388" />
+
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="m479.99,84.779 c-218.12,0 -344.95,126.83 -344.95,344.95 0,218.12 126.83,344.95 344.95,344.95 218.12,0 344.95,-126.83 344.95,-344.95 0,-218.12 -126.83,-344.95 -344.95,-344.95z m0,2.22 c216.7,0 342.73,126.03 342.73,342.73 0,216.7 -126.03,342.73 -342.73,342.73 -216.7,0 -342.73,-126.03 -342.73,-342.73 0,-216.7 126.03,-342.73 342.73,-342.73z"
+        android:strokeWidth="2.22388" />
+</vector>

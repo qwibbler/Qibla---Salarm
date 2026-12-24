@@ -1,0 +1,20 @@
+// Required Dependencies for standalone Qibla Kotlin App
+
+dependencies {
+    // Core AndroidX & Material Components
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+    implementation("androidx.activity:activity-ktx:1.10.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
+
+    // Qibla Direction Calculation (Adhan Library by Batoul Apps)
+    implementation("com.batoulapps.adhan:adhan:1.2.1")
+
+    // Interactive Map View & Overlay (OpenStreetMap / OSMDroid)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
+    // Optional Preferences / UI Utilities
+    implementation("androidx.preference:preference-ktx:1.2.1")
+}
