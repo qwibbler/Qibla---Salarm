@@ -211,7 +211,9 @@ fun StandardCompassView(uiState: QiblaUiState) {
             StatsBanner(uiState = uiState)
             CompassWidget(
                 uiState = uiState,
-                modifier = Modifier.size(320.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
             )
             BottomInfoSection(uiState = uiState)
         }
@@ -378,8 +380,6 @@ fun AdvancedMapView(
     val initialLat = uiState.latitude ?: 21.422487
     val initialLon = uiState.longitude ?: 39.826206
 
-    var isFarFromUser by remember { mutableStateOf(false) }
-
     val mapView = remember {
         MapView(context).apply {
             onCreate(null)
@@ -406,13 +406,22 @@ fun AdvancedMapView(
 
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
+            map.uiSettings.isRotateGesturesEnabled = false
+            map.uiSettings.isTiltGesturesEnabled = false
+            map.uiSettings.isZoomGesturesEnabled = false
+            map.uiSettings.isDoubleTapGesturesEnabled = false
+            map.uiSettings.isCompassEnabled = false
+            map.uiSettings.isLogoEnabled = false
+            map.uiSettings.isAttributionEnabled = false
+            map.uiSettings.isScrollGesturesEnabled = true
+
             map.setStyle(
                 Style.Builder()
                     .fromUri("https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json")
             ) { _ ->
                 map.cameraPosition = CameraPosition.Builder()
                     .target(LatLng(initialLat, initialLon))
-                    .zoom(17.5)
+                    .zoom(17.0)
                     .bearing(uiState.mapOrientationOffset.toDouble())
                     .build()
 
@@ -433,12 +442,6 @@ fun AdvancedMapView(
                 val target = map.cameraPosition.target
                 if (target != null) {
                     onMapCenterChanged(target.latitude, target.longitude)
-                    val userLat = uiState.latitude
-                    val userLon = uiState.longitude
-                    if (userLat != null && userLon != null) {
-                        val dist = QiblaUtils.calculateDistanceMeters(target.latitude, target.longitude, userLat, userLon)
-                        isFarFromUser = dist > 100.0
-                    }
                 }
             }
         }
@@ -475,20 +478,6 @@ fun AdvancedMapView(
                 CompassMapWidget(
                     uiState = uiState,
                     mapView = mapView,
-                    isFarFromUser = isFarFromUser,
-                    onReturnToCurrentLocation = {
-                        onReturnToCurrentLocation()
-                        if (uiState.latitude != null && uiState.longitude != null) {
-                            mapView.getMapAsync { map ->
-                                map.animateCamera(
-                                    CameraUpdateFactory.newLatLngZoom(
-                                        LatLng(uiState.latitude, uiState.longitude),
-                                        18.5
-                                    )
-                                )
-                            }
-                        }
-                    },
                     modifier = Modifier
                         .fillMaxHeight()
                         .aspectRatio(1f)
@@ -524,21 +513,9 @@ fun AdvancedMapView(
             CompassMapWidget(
                 uiState = uiState,
                 mapView = mapView,
-                isFarFromUser = isFarFromUser,
-                onReturnToCurrentLocation = {
-                    onReturnToCurrentLocation()
-                    if (uiState.latitude != null && uiState.longitude != null) {
-                        mapView.getMapAsync { map ->
-                            map.animateCamera(
-                                CameraUpdateFactory.newLatLngZoom(
-                                    LatLng(uiState.latitude, uiState.longitude),
-                                    18.5
-                                )
-                            )
-                        }
-                    }
-                },
-                modifier = Modifier.size(320.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
             )
 
             MapTipBanner(uiState = uiState)
@@ -556,8 +533,6 @@ fun AdvancedMapView(
 fun CompassMapWidget(
     uiState: QiblaUiState,
     mapView: MapView,
-    isFarFromUser: Boolean,
-    onReturnToCurrentLocation: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -596,7 +571,7 @@ fun CompassMapWidget(
             )
         }
 
-        // 3. Top Layer: Interactive Map Card Frame (Sized to 60% of compass inner circle)
+        // 3. Top Layer: Interactive Map Card Frame (Sized to 68% of compass inner circle)
         Card(
             shape = CircleShape,
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
@@ -612,22 +587,6 @@ fun CompassMapWidget(
 
                 QiblaGridOverlayCanvas(
                     modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
-        // Return to Location FAB (visible when map center > 100m away)
-        if (isFarFromUser) {
-            SmallFloatingActionButton(
-                onClick = onReturnToCurrentLocation,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(4.dp)
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_my_location),
-                    contentDescription = stringResource(R.string.qibla_return_to_location)
                 )
             }
         }

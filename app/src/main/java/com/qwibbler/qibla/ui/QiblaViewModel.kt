@@ -66,20 +66,26 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             sensorManager.azimuth.collect { azimuth ->
                 if (azimuth != null) {
-                    val currentNeedle = _uiState.value.animatedNeedleRotation
-                    val qibla = _uiState.value.qiblaBearing.toFloat()
-                    val targetNeedleRotation = qibla - azimuth
-                    val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedleRotation)
+                    if (!_uiState.value.isAdvancedMapMode) {
+                        val currentNeedle = _uiState.value.animatedNeedleRotation
+                        val qibla = _uiState.value.qiblaBearing.toFloat()
+                        val targetNeedleRotation = qibla - azimuth
+                        val deltaNeedle = QiblaUtils.getShortestAngleDelta(currentNeedle, targetNeedleRotation)
 
-                    val currentBg = _uiState.value.animatedCompassBgRotation
-                    val targetBgRotation = -azimuth
-                    val deltaBg = QiblaUtils.getShortestAngleDelta(currentBg, targetBgRotation)
+                        val currentBg = _uiState.value.animatedCompassBgRotation
+                        val targetBgRotation = -azimuth
+                        val deltaBg = QiblaUtils.getShortestAngleDelta(currentBg, targetBgRotation)
 
-                    _uiState.value = _uiState.value.copy(
-                        deviceAzimuth = azimuth,
-                        animatedNeedleRotation = currentNeedle + deltaNeedle,
-                        animatedCompassBgRotation = currentBg + deltaBg
-                    )
+                        _uiState.value = _uiState.value.copy(
+                            deviceAzimuth = azimuth,
+                            animatedNeedleRotation = currentNeedle + deltaNeedle,
+                            animatedCompassBgRotation = currentBg + deltaBg
+                        )
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            deviceAzimuth = azimuth
+                        )
+                    }
                 }
             }
         }
@@ -139,7 +145,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 
         val needleRotation = if (_uiState.value.isAdvancedMapMode) {
-            _uiState.value.mapOrientationOffset + bearing.toFloat()
+            -_uiState.value.mapOrientationOffset + bearing.toFloat()
         } else {
             bearing.toFloat() - azimuth
         }
@@ -157,7 +163,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 
         val needleRotation = if (_uiState.value.isAdvancedMapMode) {
-            _uiState.value.mapOrientationOffset + bearing.toFloat()
+            -_uiState.value.mapOrientationOffset + bearing.toFloat()
         } else {
             bearing.toFloat() - azimuth
         }
@@ -188,8 +194,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val bearing = _uiState.value.qiblaBearing.toFloat()
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 
-        val bgRotation = if (newMode) _uiState.value.mapOrientationOffset else -azimuth
-        val needleRotation = if (newMode) _uiState.value.mapOrientationOffset + bearing else bearing - azimuth
+        val bgRotation = if (newMode) -_uiState.value.mapOrientationOffset else -azimuth
+        val needleRotation = if (newMode) -_uiState.value.mapOrientationOffset + bearing else bearing - azimuth
 
         _uiState.value = _uiState.value.copy(
             isAdvancedMapMode = newMode,
@@ -201,10 +207,11 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     fun setMapOrientationOffset(offset: Float) {
         val clamped = offset.coerceIn(-180f, 180f)
         val bearing = _uiState.value.qiblaBearing.toFloat()
-        val needleRotation = clamped + bearing
+        val bgRotation = -clamped
+        val needleRotation = -clamped + bearing
         _uiState.value = _uiState.value.copy(
             mapOrientationOffset = clamped,
-            animatedCompassBgRotation = clamped,
+            animatedCompassBgRotation = bgRotation,
             animatedNeedleRotation = needleRotation
         )
     }
