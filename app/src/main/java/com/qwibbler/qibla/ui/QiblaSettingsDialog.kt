@@ -1,5 +1,6 @@
 package com.qwibbler.qibla.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -122,7 +123,10 @@ fun QiblaSettingsDialog(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest
     ) {
-        val locale = LocalConfiguration.current.locales[0]
+        val configuration = LocalConfiguration.current
+        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val locale = configuration.locales[0]
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -136,460 +140,501 @@ fun QiblaSettingsDialog(
 
             Spacer(modifier = Modifier.height(QiblaSpacing.normal))
 
-            // ================= 2. OFFLINE MAPS SECTION =================
-            Text(
-                text = stringResource(R.string.offline_maps),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            if (!isInternetEnabled) {
+            val offlineMapsContent: @Composable () -> Unit = {
+                // ================= 2. OFFLINE MAPS SECTION =================
                 Text(
-                    text = stringResource(R.string.enable_internet_to_download),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(bottom = QiblaSpacing.extraSmall + 2.dp)
+                    text = stringResource(R.string.offline_maps),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                if (!isInternetEnabled) {
+                    Text(
+                        text = stringResource(R.string.enable_internet_to_download),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = QiblaSpacing.extraSmall + 2.dp)
+                    )
+                }
+
+                if (offlineMaps.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.no_offline_maps),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = QiblaSpacing.extraSmall)
+                    )
+                } else {
+                    offlineMaps.forEach { item ->
+                        QiblaCard(
+                            modifier = Modifier.padding(vertical = QiblaSpacing.extraSmall),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.Map,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                                        Text(
+                                            text = item.name,
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    when (item.state) {
+                                        OfflineMapState.DOWNLOADING -> {
+                                            val sizeMb = item.completedSize / (1024.0 * 1024.0)
+                                            Text(
+                                                text = "Downloading (${item.progressPercent.toInt()}%) - ${
+                                                    String.format(
+                                                        locale,
+                                                        "%.1f MB",
+                                                        sizeMb
+                                                    )
+                                                }",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+
+                                        OfflineMapState.PAUSED -> {
+                                            val sizeMb = item.completedSize / (1024.0 * 1024.0)
+                                            Text(
+                                                text = "Paused (${item.progressPercent.toInt()}%) - ${
+                                                    String.format(
+                                                        locale,
+                                                        "%.1f MB",
+                                                        sizeMb
+                                                    )
+                                                }",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+
+                                        OfflineMapState.COMPLETED -> {
+                                            val sizeMb = item.completedSize / (1024.0 * 1024.0)
+                                            Text(
+                                                text = "Tiles: ${item.completedTiles} (${
+                                                    String.format(
+                                                        locale,
+                                                        "%.1f MB",
+                                                        sizeMb
+                                                    )
+                                                })",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+
+                                        OfflineMapState.ERROR -> {
+                                            Text(
+                                                text = item.errorMessage ?: "Download error",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    when (item.state) {
+                                        OfflineMapState.DOWNLOADING -> {
+                                            IconButton(onClick = { onPauseOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PauseCircle,
+                                                    contentDescription = "Pause",
+                                                    tint = MaterialTheme.colorScheme.secondary
+                                                )
+                                            }
+                                            IconButton(onClick = { onCancelOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Cancel",
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+
+                                        OfflineMapState.PAUSED -> {
+                                            IconButton(
+                                                onClick = { onResumeOfflineMap(item) },
+                                                enabled = isInternetEnabled
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PlayArrow,
+                                                    contentDescription = "Resume",
+                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                                        alpha = 0.38f
+                                                    )
+                                                )
+                                            }
+                                            IconButton(onClick = { onCancelOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Cancel",
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+
+                                        OfflineMapState.COMPLETED -> {
+                                            IconButton(onClick = { onDeleteOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = stringResource(R.string.delete_offline_map),
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+
+                                        OfflineMapState.ERROR -> {
+                                            IconButton(
+                                                onClick = { onResumeOfflineMap(item) },
+                                                enabled = isInternetEnabled
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Refresh,
+                                                    contentDescription = "Retry",
+                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                                        alpha = 0.38f
+                                                    )
+                                                )
+                                            }
+                                            IconButton(onClick = { onDeleteOfflineMap(item) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Delete,
+                                                    contentDescription = stringResource(R.string.delete_offline_map),
+                                                    tint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (item.state == OfflineMapState.DOWNLOADING || item.state == OfflineMapState.PAUSED) {
+                                Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
+                                LinearProgressIndicator(
+                                    progress = { (item.progressPercent / 100f).coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = if (item.state == OfflineMapState.PAUSED) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                QiblaContainerButton(
+                    text = stringResource(R.string.download_map),
+                    onClick = onOpenDownloadMap,
+                    enabled = isInternetEnabled,
+                    icon = Icons.Default.Download,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
 
-            if (offlineMaps.isEmpty()) {
+            val currentLocationContent: @Composable () -> Unit = {
+                // ================= 1. CURRENT LOCATION SECTION =================
                 Text(
-                    text = stringResource(R.string.no_offline_maps),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = QiblaSpacing.extraSmall)
+                    text = stringResource(R.string.current_location_section),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
                 )
-            } else {
-                offlineMaps.forEach { item ->
-                    QiblaCard(
-                        modifier = Modifier.padding(vertical = QiblaSpacing.extraSmall),
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+
+                if (!cityName.isNullOrEmpty()) {
+                    Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
+                    Text(
+                        text = stringResource(R.string.salarm_currently_viewing_prefix, cityName),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+            Spacer(modifier = Modifier.height(QiblaSpacing.medium))
+
+                QiblaInteractiveCard(
+                    onClick = onUseCurrentLocation,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Map,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(QiblaSpacing.small))
-                                    Text(
-                                        text = item.name,
-                                        style = MaterialTheme.typography.bodyLarge.copy(
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(2.dp))
-                                when (item.state) {
-                                    OfflineMapState.DOWNLOADING -> {
-                                        val sizeMb = item.completedSize / (1024.0 * 1024.0)
-                                        Text(
-                                            text = "Downloading (${item.progressPercent.toInt()}%) - ${
-                                                String.format(
-                                                    locale,
-                                                    "%.1f MB",
-                                                    sizeMb
-                                                )
-                                            }",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(modifier = Modifier.width(QiblaSpacing.normal))
+                        Text(
+                            text = stringResource(R.string.use_gps_location),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
 
-                                    OfflineMapState.PAUSED -> {
-                                        val sizeMb = item.completedSize / (1024.0 * 1024.0)
-                                        Text(
-                                            text = "Paused (${item.progressPercent.toInt()}%) - ${
-                                                String.format(
-                                                    locale,
-                                                    "%.1f MB",
-                                                    sizeMb
-                                                )
-                                            }",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.secondary
-                                        )
-                                    }
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
-                                    OfflineMapState.COMPLETED -> {
-                                        val sizeMb = item.completedSize / (1024.0 * 1024.0)
-                                        Text(
-                                            text = "Tiles: ${item.completedTiles} (${
-                                                String.format(
-                                                    locale,
-                                                    "%.1f MB",
-                                                    sizeMb
-                                                )
-                                            })",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
+                QiblaContainerButton(
+                    text = stringResource(R.string.select_city),
+                    onClick = onOpenSearchCity,
+                    icon = Icons.Default.Search,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
 
-                                    OfflineMapState.ERROR -> {
-                                        Text(
-                                            text = item.errorMessage ?: "Download error",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
-                                }
-                            }
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                when (item.state) {
-                                    OfflineMapState.DOWNLOADING -> {
-                                        IconButton(onClick = { onPauseOfflineMap(item) }) {
-                                            Icon(
-                                                imageVector = Icons.Default.PauseCircle,
-                                                contentDescription = "Pause",
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-                                        IconButton(onClick = { onCancelOfflineMap(item) }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = "Cancel",
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
+                QiblaContainerButton(
+                    text = stringResource(R.string.manual_coordinates),
+                    onClick = onOpenManualLocation,
+                    icon = Icons.Default.Edit,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
 
-                                    OfflineMapState.PAUSED -> {
-                                        IconButton(
-                                            onClick = { onResumeOfflineMap(item) },
-                                            enabled = isInternetEnabled
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.PlayArrow,
-                                                contentDescription = "Resume",
-                                                tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                                    alpha = 0.38f
-                                                )
-                                            )
-                                        }
-                                        IconButton(onClick = { onCancelOfflineMap(item) }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = "Cancel",
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
-
-                                    OfflineMapState.COMPLETED -> {
-                                        IconButton(onClick = { onDeleteOfflineMap(item) }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Delete,
-                                                contentDescription = stringResource(R.string.delete_offline_map),
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
-
-                                    OfflineMapState.ERROR -> {
-                                        IconButton(
-                                            onClick = { onResumeOfflineMap(item) },
-                                            enabled = isInternetEnabled
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Refresh,
-                                                contentDescription = "Retry",
-                                                tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                                    alpha = 0.38f
-                                                )
-                                            )
-                                        }
-                                        IconButton(onClick = { onDeleteOfflineMap(item) }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Delete,
-                                                contentDescription = stringResource(R.string.delete_offline_map),
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                if (recentLocations.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(QiblaSpacing.medium))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.recent_locations),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = onClearRecentLocations) {
+                            Text(stringResource(R.string.clear))
                         }
-
-                        if (item.state == OfflineMapState.DOWNLOADING || item.state == OfflineMapState.PAUSED) {
-                            Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
-                            LinearProgressIndicator(
-                                progress = { (item.progressPercent / 100f).coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth(),
-                                color = if (item.state == OfflineMapState.PAUSED) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+                    }
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(QiblaSpacing.small),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(recentLocations) { recent ->
+                            QiblaSuggestionChip(
+                                text = recent.name,
+                                onClick = { onSelectRecentLocation(recent) }
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            QiblaContainerButton(
-                text = stringResource(R.string.download_map),
-                onClick = onOpenDownloadMap,
-                enabled = isInternetEnabled,
-                icon = Icons.Default.Download,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-
-            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
-
-            // ================= 1. CURRENT LOCATION SECTION =================
-            Text(
-                text = stringResource(R.string.current_location_section),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            if (!cityName.isNullOrEmpty()) {
-                Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
+            val appearanceContent: @Composable () -> Unit = {
+                // ================= 3. APPEARANCE SECTION (THEME & LANGUAGE) =================
                 Text(
-                    text = stringResource(R.string.salarm_currently_viewing_prefix, cityName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(R.string.appearance_section),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                val themeLabel = when (themeMode) {
+                    "light" -> stringResource(R.string.theme_light)
+                    "dark" -> stringResource(R.string.theme_dark)
+                    else -> stringResource(R.string.theme_system)
+                }
+                QiblaContainerButton(
+                    text = "${stringResource(R.string.theme_section)}: $themeLabel",
+                    onClick = { showThemeDialog = true },
+                    icon = Icons.Default.Palette,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                val langLabel = when (languageTag) {
+                    "en" -> "English"
+                    "ar" -> "العربية"
+                    "ur" -> "اردو"
+                    else -> stringResource(R.string.language_system)
+                }
+                QiblaContainerButton(
+                    text = "${stringResource(R.string.language_section)}: $langLabel",
+                    onClick = { showLanguageDialog = true },
+                    icon = Icons.Default.Language,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
 
-            Spacer(modifier = Modifier.height(QiblaSpacing.medium))
+            val permissionsContent: @Composable () -> Unit = {
+                // ================= 4. PERMISSIONS SECTION =================
+                Text(
+                    text = stringResource(R.string.permissions_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
-            QiblaInteractiveCard(
-                onClick = onUseCurrentLocation,
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.width(QiblaSpacing.normal))
+                // GPS Permission Card
+                QiblaInfoCard(isError = !hasGpsPermission) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.GpsFixed,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.gps_permission_title),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
+                        QiblaStatusBadge(
+                            text = if (hasGpsPermission) stringResource(R.string.gps_permission_granted) else stringResource(
+                                R.string.gps_permission_not_granted
+                            ),
+                            icon = if (hasGpsPermission) Icons.Default.CheckCircle else Icons.Default.Warning,
+                            isSuccess = hasGpsPermission
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
                     Text(
-                        text = stringResource(R.string.use_gps_location),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            QiblaContainerButton(
-                text = stringResource(R.string.select_city),
-                onClick = onOpenSearchCity,
-                icon = Icons.Default.Search,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            QiblaContainerButton(
-                text = stringResource(R.string.manual_coordinates),
-                onClick = onOpenManualLocation,
-                icon = Icons.Default.Edit,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-
-            if (recentLocations.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(QiblaSpacing.medium))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.recent_locations),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = stringResource(R.string.gps_permission_explanation),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    TextButton(onClick = onClearRecentLocations) {
-                        Text(stringResource(R.string.clear))
-                    }
-                }
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(QiblaSpacing.small),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(recentLocations) { recent ->
-                        QiblaSuggestionChip(
-                            text = recent.name,
-                            onClick = { onSelectRecentLocation(recent) }
+
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                    if (hasGpsPermission) {
+                        QiblaSecondaryButton(
+                            text = stringResource(R.string.open_location_permissions),
+                            onClick = onOpenLocationPermissions
+                        )
+                    } else {
+                        QiblaPrimaryButton(
+                            text = stringResource(R.string.open_location_permissions),
+                            onClick = onOpenLocationPermissions
                         )
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
-
-            // ================= 3. APPEARANCE SECTION (THEME & LANGUAGE) =================
-            Text(
-                text = stringResource(R.string.appearance_section),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            val themeLabel = when (themeMode) {
-                "light" -> stringResource(R.string.theme_light)
-                "dark" -> stringResource(R.string.theme_dark)
-                else -> stringResource(R.string.theme_system)
-            }
-            QiblaContainerButton(
-                text = "${stringResource(R.string.theme_section)}: $themeLabel",
-                onClick = { showThemeDialog = true },
-                icon = Icons.Default.Palette,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            val langLabel = when (languageTag) {
-                "en" -> "English"
-                "ar" -> "العربية"
-                "ur" -> "اردو"
-                else -> stringResource(R.string.language_system)
-            }
-            QiblaContainerButton(
-                text = "${stringResource(R.string.language_section)}: $langLabel",
-                onClick = { showLanguageDialog = true },
-                icon = Icons.Default.Language,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-
-            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
-
-            // ================= 4. PERMISSIONS SECTION =================
-            Text(
-                text = stringResource(R.string.permissions_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            // GPS Permission Card
-            QiblaInfoCard(isError = !hasGpsPermission) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.GpsFixed,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.width(QiblaSpacing.small))
-                        Text(
-                            text = stringResource(R.string.gps_permission_title),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
-                    QiblaStatusBadge(
-                        text = if (hasGpsPermission) stringResource(R.string.gps_permission_granted) else stringResource(
-                            R.string.gps_permission_not_granted
-                        ),
-                        icon = if (hasGpsPermission) Icons.Default.CheckCircle else Icons.Default.Warning,
-                        isSuccess = hasGpsPermission
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
-                Text(
-                    text = stringResource(R.string.gps_permission_explanation),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
 
                 Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
-                if (hasGpsPermission) {
-                    QiblaSecondaryButton(
-                        text = stringResource(R.string.open_location_permissions),
-                        onClick = onOpenLocationPermissions
-                    )
-                } else {
-                    QiblaPrimaryButton(
-                        text = stringResource(R.string.open_location_permissions),
-                        onClick = onOpenLocationPermissions
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-            // Internet Permission & Toggle Card
-            QiblaInfoCard(isError = !isInternetEnabled) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Language,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.width(QiblaSpacing.small))
-                        Text(
-                            text = stringResource(R.string.internet_permission_title),
-                            style = MaterialTheme.typography.titleSmall
+                // Internet Permission & Toggle Card
+                QiblaInfoCard(isError = !isInternetEnabled) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Language,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.internet_permission_title),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
+                        QiblaStatusBadge(
+                            text = if (isInternetEnabled) stringResource(R.string.online_mode) else stringResource(
+                                R.string.offline_mode
+                            ),
+                            icon = if (isInternetEnabled) Icons.Default.CheckCircle else Icons.Default.Warning,
+                            isSuccess = isInternetEnabled
                         )
                     }
-                    QiblaStatusBadge(
-                        text = if (isInternetEnabled) stringResource(R.string.online_mode) else stringResource(
-                            R.string.offline_mode
-                        ),
-                        icon = if (isInternetEnabled) Icons.Default.CheckCircle else Icons.Default.Warning,
-                        isSuccess = isInternetEnabled
-                    )
-                }
 
-                Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
-                Text(
-                    text = stringResource(R.string.internet_permission_explanation),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(QiblaSpacing.small))
-
-                if (isInternetEnabled) {
-                    QiblaSecondaryButton(
-                        text = stringResource(R.string.switch_to_offline_mode),
-                        onClick = { onToggleInternet(false) }
+                    Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
+                    Text(
+                        text = stringResource(R.string.internet_permission_explanation),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                } else {
-                    QiblaPrimaryButton(
-                        text = stringResource(R.string.switch_to_online_mode),
-                        onClick = { onToggleInternet(true) }
-                    )
+
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                    if (isInternetEnabled) {
+                        QiblaSecondaryButton(
+                            text = stringResource(R.string.switch_to_offline_mode),
+                            onClick = { onToggleInternet(false) }
+                        )
+                    } else {
+                        QiblaPrimaryButton(
+                            text = stringResource(R.string.switch_to_online_mode),
+                            onClick = { onToggleInternet(true) }
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(QiblaSpacing.extraLarge))
+            if (isLandscape) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(QiblaSpacing.large)
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+//                        verticalArrangement = Arrangement.spacedBy(QiblaSpacing.extraSmall)
+                    ) {
+                        offlineMapsContent()
+                        Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                        permissionsContent()
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+//                        verticalArrangement = Arrangement.spacedBy(QiblaSpacing.extraSmall)
+                    ) {
+                        currentLocationContent()
+                        Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                        appearanceContent()
+                    }
+                }
+            } else {
+                offlineMapsContent()
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                currentLocationContent()
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                appearanceContent()
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                HorizontalDivider()
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+                permissionsContent()
+            }
+
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
         }
     }
 }
