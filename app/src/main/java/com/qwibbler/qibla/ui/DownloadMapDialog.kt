@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,7 @@ fun DownloadMapDialog(
     recentLocations: List<RecentLocation>,
     offlineMaps: List<OfflineMapItem>,
     isInternetEnabled: Boolean = true,
+    languageTag: String = "",
     onDismissRequest: () -> Unit,
     onDownloadMap: (latitude: Double, longitude: Double, locationName: String) -> Unit,
     onPauseDownload: (OfflineMapItem) -> Unit,
@@ -83,10 +85,14 @@ fun DownloadMapDialog(
     onToggleInternet: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val repository = remember { OfflineCitiesRepository(context) }
+    val repository = remember(languageTag) { OfflineCitiesRepository(context) }
 
     var query by remember { mutableStateOf("") }
     var offlineResults by remember { mutableStateOf(repository.searchCities("")) }
+
+    LaunchedEffect(languageTag, query) {
+        offlineResults = repository.searchCities(query)
+    }
     var onlineResults by remember { mutableStateOf<List<SearchCityResult>>(emptyList()) }
     var isSearchingOnline by remember { mutableStateOf(false) }
     var hasSearchedOnline by remember { mutableStateOf(false) }

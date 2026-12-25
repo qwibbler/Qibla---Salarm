@@ -5,7 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,7 +22,7 @@ import com.qwibbler.qibla.ui.QiblaViewModel
 import com.qwibbler.qibla.ui.theme.QiblaTheme
 import org.maplibre.android.MapLibre
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val viewModel: QiblaViewModel by viewModels()
 
@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
                         recentLocations = uiState.recentLocations,
                         offlineMaps = uiState.offlineMaps,
                         isInternetEnabled = uiState.isInternetEnabled,
+                        languageTag = uiState.languageTag,
                         onDismissRequest = { viewModel.setShowDownloadMapDialog(false) },
                         onDownloadMap = { lat, lon, name ->
                             viewModel.downloadMapForLocation(lat, lon, name)
@@ -171,6 +172,7 @@ class MainActivity : ComponentActivity() {
                 if (uiState.showCitySearch) {
                     CitySearchDialog(
                         isInternetEnabled = uiState.isInternetEnabled,
+                        languageTag = uiState.languageTag,
                         onDismissRequest = { viewModel.setShowCitySearch(false) },
                         onCitySelected = { lat, lon, city ->
                             viewModel.setManualLocation(lat, lon, city)
