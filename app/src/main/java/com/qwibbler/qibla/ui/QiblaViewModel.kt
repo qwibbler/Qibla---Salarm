@@ -71,6 +71,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     init {
         val isInternet = QiblaUtils.getUseInternet(application)
         val initialMapStyle = QiblaUtils.getSavedMapStyle(application)
+        val initialAdvancedMapMode = QiblaUtils.getSavedAdvancedMapMode(application)
         try {
             MapLibre.setConnected(isInternet)
             Logger.setVerbosity(Logger.DEBUG)
@@ -80,7 +81,8 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         testTileProviders()
         _uiState.value = _uiState.value.copy(
             isInternetEnabled = isInternet,
-            selectedMapStyle = initialMapStyle
+            selectedMapStyle = initialMapStyle,
+            isAdvancedMapMode = initialAdvancedMapMode
         )
         checkPermissionsState()
         loadSavedLocation()
@@ -378,6 +380,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleAdvancedMapMode() {
         val newMode = !_uiState.value.isAdvancedMapMode
+        QiblaUtils.saveAdvancedMapMode(getApplication(), newMode)
         val bearing = _uiState.value.qiblaBearing.toFloat()
         val azimuth = _uiState.value.deviceAzimuth ?: 0f
 

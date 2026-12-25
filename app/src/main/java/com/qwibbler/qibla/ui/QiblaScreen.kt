@@ -2,6 +2,7 @@ package com.qwibbler.qibla.ui
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Canvas
 import android.hardware.SensorManager
 import android.util.Log
 import androidx.compose.animation.AnimatedContent
@@ -49,7 +50,6 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Satellite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terrain
-import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -105,25 +105,27 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.MapStyleType
-import org.maplibre.android.annotations.IconFactory
-import org.maplibre.android.annotations.Marker
-import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.BackgroundLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
+import org.maplibre.geojson.Point
 import java.util.Locale
 import kotlin.math.abs
 
@@ -309,7 +311,6 @@ fun MainCompassContent(
         }
     }
 
-    var currentMarker by remember { mutableStateOf<Marker?>(null) }
     var isMapInitialized by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, mapView) {
@@ -472,10 +473,9 @@ fun MainCompassContent(
                     }
                 }
 
-                val lat = uiState.latitude ?: initialLat
-                val lon = uiState.longitude ?: initialLon
-                currentMarker?.remove()
-                currentMarker = addMarkerSafely(map, lat, lon, context)
+                val lat = uiState.latitude
+                val lon = uiState.longitude
+                updateLocationMarker(style, lat, lon, context)
             }
         }
     }
@@ -483,10 +483,11 @@ fun MainCompassContent(
     LaunchedEffect(uiState.latitude, uiState.longitude) {
         val lat = uiState.latitude
         val lon = uiState.longitude
-        if (lat != null && lon != null) {
-            mapView.getMapAsync { map ->
-                currentMarker?.remove()
-                currentMarker = addMarkerSafely(map, lat, lon, context)
+        mapView.getMapAsync { map ->
+            map.style?.let { style ->
+                updateLocationMarker(style, lat, lon, context)
+            }
+            if (lat != null && lon != null) {
                 map.animateCamera(
                     CameraUpdateFactory.newCameraPosition(
                         CameraPosition.Builder()
@@ -1564,29 +1565,56 @@ fun AdvancedMapViewPreview() {
     }
 }
 
-/**
- * MapLibre SDK 13 core marker and icon factory APIs are deprecated in favor of the optional
- * Annotation Plugin. Since this app only requires a single static user location marker,
- * adding the annotation plugin dependency is unnecessary complexity.
- */
-@Suppress("DEPRECATION")
-private fun addMarkerSafely(
-    map: MapLibreMap,
-    lat: Double,
-    lon: Double,
+private fun updateLocationMarker(
+    style: Style,
+    lat: Double?,
+    lon: Double?,
     context: Context
-): Marker? {
-    try {
-        val iconFactory = IconFactory.getInstance(context)
-        val userIcon = iconFactory.fromResource(R.drawable.ic_map_user_location)
-        return map.addMarker(
-            MarkerOptions()
-                .position(LatLng(lat, lon))
-                .icon(userIcon)
+) {
+    val sourceId = "user-location-source"
+    val layerId = "user-location-layer"
+    val imageId = "user-location-icon"
+
+    if (lat == null || lon == null) {
+        val source = style.getSourceAs<GeoJsonSource>(sourceId)
+        source?.setGeoJson(Point.fromLngLat(0.0, 0.0))
+        return
+    }
+
+    if (style.getImage(imageId) == null) {
+        try {
+            val drawable = ContextCompat.getDrawable(context, R.drawable.ic_map_user_location)
+            if (drawable != null) {
+                val bitmap = createBitmap(
+                    drawable.intrinsicWidth.coerceAtLeast(1),
+                    drawable.intrinsicHeight.coerceAtLeast(1)
+                )
+                val canvas = Canvas(bitmap)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+                style.addImage(imageId, bitmap)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
+    if (existingSource != null) {
+        existingSource.setGeoJson(Point.fromLngLat(lon, lat))
+    } else {
+        val source = GeoJsonSource(sourceId, Point.fromLngLat(lon, lat))
+        style.addSource(source)
+    }
+
+    if (style.getLayer(layerId) == null) {
+        val layer = SymbolLayer(layerId, sourceId).withProperties(
+            PropertyFactory.iconImage(imageId),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER)
         )
-    } catch (e: Exception) {
-        e.printStackTrace()
-        return null
+        style.addLayer(layer)
     }
 }
 

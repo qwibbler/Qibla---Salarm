@@ -20,7 +20,8 @@ object QiblaUtils {
     const val KEY_LOCATION_MODE = "salah_location_mode"
     const val KEY_USE_INTERNET = "salah_use_internet"
     const val KEY_MAP_STYLE = "salah_map_style"
-    
+    const val KEY_ADVANCED_MAP_MODE = "salah_advanced_map_mode"
+
     const val LOCATION_MODE_AUTO = "auto"
     const val LOCATION_MODE_MANUAL = "manual"
 
@@ -90,7 +91,13 @@ object QiblaUtils {
         return null
     }
 
-    fun saveLocation(context: Context, latitude: Double, longitude: Double, cityName: String?, mode: String) {
+    fun saveLocation(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+        cityName: String?,
+        mode: String
+    ) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit {
             putString(KEY_LATITUDE, latitude.toString())
@@ -136,6 +143,18 @@ object QiblaUtils {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit {
             putString(KEY_MAP_STYLE, style.name)
+        }
+    }
+
+    fun getSavedAdvancedMapMode(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getBoolean(KEY_ADVANCED_MAP_MODE, false)
+    }
+
+    fun saveAdvancedMapMode(context: Context, isAdvanced: Boolean) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit {
+            putBoolean(KEY_ADVANCED_MAP_MODE, isAdvanced)
         }
     }
 }
