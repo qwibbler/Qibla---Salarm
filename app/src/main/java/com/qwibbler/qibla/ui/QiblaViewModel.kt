@@ -2,10 +2,12 @@ package com.qwibbler.qibla.ui
 
 import android.app.Application
 import android.location.Location
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.LocationManagerHelper
+import com.qwibbler.qibla.data.MapStyleType
 import com.qwibbler.qibla.data.OfflineMapItem
 import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.OfflineMapsManager
@@ -13,16 +15,21 @@ import com.qwibbler.qibla.data.QiblaSensorManager
 import com.qwibbler.qibla.data.QiblaUtils
 import com.qwibbler.qibla.data.RecentLocation
 import com.qwibbler.qibla.data.RecentLocationsManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
+import org.maplibre.android.log.Logger
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 import kotlin.math.abs
 
 data class QiblaUiState(
     val isAdvancedMapMode: Boolean = false,
+    val selectedMapStyle: MapStyleType = MapStyleType.STANDARD,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val cityName: String? = null,
@@ -63,12 +70,18 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         val isInternet = QiblaUtils.getUseInternet(application)
+        val initialMapStyle = QiblaUtils.getSavedMapStyle(application)
         try {
             MapLibre.setConnected(isInternet)
+            Logger.setVerbosity(Logger.DEBUG)
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        _uiState.value = _uiState.value.copy(isInternetEnabled = isInternet)
+        testTileProviders()
+        _uiState.value = _uiState.value.copy(
+            isInternetEnabled = isInternet,
+            selectedMapStyle = initialMapStyle
+        )
         checkPermissionsState()
         loadSavedLocation()
         observeSensors()
@@ -76,6 +89,45 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
             updateOfflineMapsState(regions)
         }
         loadOfflineMaps()
+    }
+
+    private fun testTileProviders() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val urls = mapOf(
+                "Carto Dark" to "https://basemaps.cartocdn.com/rastertiles/dark_all/0/0/0.png",
+                "Esri Satellite" to "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/0/0/0",
+                "Esri Topographic" to "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/0/0/0"
+            )
+            for ((name, urlStr) in urls) {
+                try {
+                    val url = URL(urlStr)
+                    val connection = url.openConnection() as HttpURLConnection
+                    connection.requestMethod = "GET"
+                    connection.connectTimeout = 5000
+                    connection.readTimeout = 5000
+                    val responseCode = connection.responseCode
+                    val contentType = connection.contentType
+                    val contentLength = connection.contentLength
+                    Log.d("QiblaTileTest", "Provider [$name]: URL=$urlStr -> ResponseCode=$responseCode, ContentType=$contentType, ContentLength=$contentLength")
+                    connection.disconnect()
+                } catch (e: Exception) {
+                    Log.e("QiblaTileTest", "Provider [$name]: URL=$urlStr -> FAILED with exception", e)
+                }
+            }
+        }
+    }
+
+    fun setMapStyle(style: MapStyleType) {
+        QiblaUtils.saveMapStyle(getApplication(), style)
+        _uiState.value = _uiState.value.copy(selectedMapStyle = style)
+    }
+
+    fun cycleMapStyle() {
+        val current = _uiState.value.selectedMapStyle
+        val entries = MapStyleType.entries
+        val nextIndex = (entries.indexOf(current) + 1) % entries.size
+        val nextStyle = entries[nextIndex]
+        setMapStyle(nextStyle)
     }
 
     private fun isMapAvailableForLocation(lat: Double?, lon: Double?, maps: List<OfflineMapItem>): Boolean {

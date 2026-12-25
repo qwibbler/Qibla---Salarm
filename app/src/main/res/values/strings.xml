@@ -69,4 +69,19 @@
     <string name="enable_internet_to_download">Offline Mode is active. Enable internet access to download new map regions.</string>
     <string name="offline_map_needed_warning">Internet access is needed to load map tiles for this location.</string>
     <string name="enable_internet_action">Enable Internet</string>
+
+    <!-- Map Styles & Controls -->
+    <string name="map_style_title">Map Style</string>
+    <string name="map_style_standard">Standard</string>
+    <string name="map_style_satellite">Satellite</string>
+    <string name="map_style_topographic">Topographic</string>
+    <string name="map_style_dark">Dark</string>
+    <string name="map_style_hybrid">Hybrid</string>
+    <string name="map_style_humanitarian">Humanitarian</string>
+    <string name="tooltip_zoom_in">Zoom In</string>
+    <string name="tooltip_zoom_out">Zoom Out</string>
+    <string name="tooltip_rotate_ccw">Rotate CCW (-1°)</string>
+    <string name="tooltip_rotate_cw">Rotate CW (+1°)</string>
+    <string name="tooltip_map_style">Map Style (Tap to cycle, hold for menu)</string>
+    <string name="tooltip_my_location">Return to current location</string>
 </resources>

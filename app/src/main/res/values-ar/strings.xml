@@ -69,4 +69,19 @@
     <string name="enable_internet_to_download">الإنترنت معطل في الوضع غير المتصل. قم بتمكين الإنترنت لتنزيل الخرائط.</string>
     <string name="offline_map_needed_warning">يلزم الاتصال بالإنترنت لتحميل الخريطة لهذا الموقع.</string>
     <string name="enable_internet_action">تمكين الإنترنت</string>
+
+    <!-- Map Styles & Controls -->
+    <string name="map_style_title">نوع الخريطة</string>
+    <string name="map_style_standard">قياسي</string>
+    <string name="map_style_satellite">قمر صناعي</string>
+    <string name="map_style_topographic">تضاريس</string>
+    <string name="map_style_dark">داكن</string>
+    <string name="map_style_hybrid">هجين</string>
+    <string name="map_style_humanitarian">إنساني</string>
+    <string name="tooltip_zoom_in">تكبير</string>
+    <string name="tooltip_zoom_out">تصغير</string>
+    <string name="tooltip_rotate_ccw">تدوير عكس عقارب الساعة (-1°)</string>
+    <string name="tooltip_rotate_cw">تدوير مع عقارب الساعة (+1°)</string>
+    <string name="tooltip_map_style">نوع الخريطة (اضغط للتغيير، اضغط مطولاً للاختيار)</string>
+    <string name="tooltip_my_location">العودة إلى الموقع الحالي</string>
 </resources>

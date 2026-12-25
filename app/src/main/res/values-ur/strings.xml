@@ -69,4 +69,19 @@
     <string name="enable_internet_to_download">آف لائن موڈ میں انٹرنیٹ بند ہے۔ نقشے ڈاؤن لوڈ کرنے کے لیے انٹرنیٹ آن کریں۔</string>
     <string name="offline_map_needed_warning">اس مقام کے نقشے کے لیے انٹرنیٹ کنیکشن ضروری ہے۔</string>
     <string name="enable_internet_action">انٹرنیٹ آن کریں</string>
+
+    <!-- Map Styles & Controls -->
+    <string name="map_style_title">نقشہ کا انداز</string>
+    <string name="map_style_standard">معیاری</string>
+    <string name="map_style_satellite">سیٹلائٹ</string>
+    <string name="map_style_topographic">ٹوپوگرافک</string>
+    <string name="map_style_dark">ڈارک</string>
+    <string name="map_style_hybrid">ہائیبرڈ</string>
+    <string name="map_style_humanitarian">ہیومینیٹیرین (انسانی)</string>
+    <string name="tooltip_zoom_in">زوم ان</string>
+    <string name="tooltip_zoom_out">زوم آؤٹ</string>
+    <string name="tooltip_rotate_ccw">مخالف سمت گھمائیں (-1°)</string>
+    <string name="tooltip_rotate_cw">معامل سمت گھمائیں (+1°)</string>
+    <string name="tooltip_map_style">نقشہ کا انداز (تبدیل کرنے کے لیے ٹیپ کریں، مینو کے لیے دبائے رکھیں)</string>
+    <string name="tooltip_my_location">موجودہ لوکیشن پر واپس جائیں</string>
 </resources>

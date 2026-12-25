@@ -3,6 +3,7 @@ package com.qwibbler.qibla.ui
 import android.content.Context
 import android.content.res.Configuration
 import android.hardware.SensorManager
+import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,9 +14,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,28 +40,39 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CompassCalibration
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Satellite
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +82,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -93,6 +109,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
+import com.qwibbler.qibla.data.MapStyleType
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
@@ -102,6 +119,11 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.BackgroundLayer
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.TileSet
 import java.util.Locale
 import kotlin.math.abs
 
@@ -114,7 +136,9 @@ fun QiblaScreen(
     onReturnToCurrentLocation: () -> Unit,
     onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
     onRequestLocationPermission: () -> Unit,
-    onSetMapOrientationOffset: (Float) -> Unit = {}
+    onSetMapOrientationOffset: (Float) -> Unit = {},
+    onSelectMapStyle: (MapStyleType) -> Unit = {},
+    onCycleMapStyle: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -168,7 +192,9 @@ fun QiblaScreen(
                     onToggleMapMode = onToggleMapMode,
                     onReturnToCurrentLocation = onReturnToCurrentLocation,
                     onMapCenterChanged = onMapCenterChanged,
-                    onSetMapOrientationOffset = onSetMapOrientationOffset
+                    onSetMapOrientationOffset = onSetMapOrientationOffset,
+                    onSelectMapStyle = onSelectMapStyle,
+                    onCycleMapStyle = onCycleMapStyle
                 )
             }
 
@@ -265,13 +291,17 @@ fun MainCompassContent(
     onToggleMapMode: () -> Unit,
     onReturnToCurrentLocation: () -> Unit,
     onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
-    onSetMapOrientationOffset: (Float) -> Unit
+    onSetMapOrientationOffset: (Float) -> Unit,
+    onSelectMapStyle: (MapStyleType) -> Unit = {},
+    onCycleMapStyle: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val initialLat = uiState.latitude ?: 21.422487
     val initialLon = uiState.longitude ?: 39.826206
+
+    var showMapStyleDialog by remember { mutableStateOf(false) }
 
     val mapView = remember {
         MapView(context).apply {
@@ -280,12 +310,13 @@ fun MainCompassContent(
     }
 
     var currentMarker by remember { mutableStateOf<Marker?>(null) }
+    var isMapInitialized by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> if (uiState.isAdvancedMapMode) mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> if (uiState.isAdvancedMapMode) mapView.onResume()
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 Lifecycle.Event.ON_STOP -> mapView.onStop()
                 Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
@@ -301,20 +332,15 @@ fun MainCompassContent(
 
     LaunchedEffect(uiState.isAdvancedMapMode) {
         if (uiState.isAdvancedMapMode) {
-            mapView.onStart()
-            mapView.onResume()
             mapView.requestLayout()
             mapView.invalidate()
             mapView.getMapAsync { map ->
                 map.triggerRepaint()
             }
-        } else {
-            mapView.onPause()
-            mapView.onStop()
         }
     }
 
-    LaunchedEffect(mapView) {
+    LaunchedEffect(mapView, uiState.selectedMapStyle) {
         mapView.getMapAsync { map ->
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isTiltGesturesEnabled = false
@@ -325,24 +351,131 @@ fun MainCompassContent(
             map.uiSettings.isAttributionEnabled = false
             map.uiSettings.isScrollGesturesEnabled = true
 
-            map.setStyle(
-                Style.Builder()
+            Log.d("QiblaMapDiag", "Loading map style type: ${uiState.selectedMapStyle}")
+            val builder = when (uiState.selectedMapStyle) {
+                MapStyleType.STANDARD -> Style.Builder()
                     .fromUri("https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json")
-            ) { _ ->
-                map.cameraPosition = CameraPosition.Builder()
-                    .target(LatLng(initialLat, initialLon))
-                    .zoom(17.0)
-                    .bearing(uiState.mapOrientationOffset.toDouble())
-                    .build()
 
-                currentMarker = addMarkerSafely(map, initialLat, initialLon, context)
+                MapStyleType.DARK -> Style.Builder()
+                    .fromUri("https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json")
+
+                MapStyleType.SATELLITE -> Style.Builder()
+                    .withSource(
+                        RasterSource(
+                            "esri-satellite",
+                            TileSet(
+                                "2.1.0",
+                                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                            ),
+                            256
+                        )
+                    )
+                    .withLayer(
+                        BackgroundLayer("bg").withProperties(
+                            PropertyFactory.backgroundColor(
+                                "#111111"
+                            )
+                        )
+                    )
+                    .withLayer(RasterLayer("esri-satellite-layer", "esri-satellite"))
+
+                MapStyleType.TOPOGRAPHIC -> Style.Builder()
+                    .withSource(
+                        RasterSource(
+                            "esri-topo",
+                            TileSet(
+                                "2.1.0",
+                                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+                            ),
+                            256
+                        )
+                    )
+                    .withLayer(
+                        BackgroundLayer("bg").withProperties(
+                            PropertyFactory.backgroundColor(
+                                "#f0f0f0"
+                            )
+                        )
+                    )
+                    .withLayer(RasterLayer("esri-topo-layer", "esri-topo"))
+
+                MapStyleType.HYBRID -> Style.Builder()
+                    .withSource(
+                        RasterSource(
+                            "esri-satellite",
+                            TileSet(
+                                "2.1.0",
+                                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                            ),
+                            256
+                        )
+                    )
+                    .withSource(
+                        RasterSource(
+                            "esri-reference",
+                            TileSet(
+                                "2.1.0",
+                                "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+                            ),
+                            256
+                        )
+                    )
+                    .withLayer(
+                        BackgroundLayer("bg").withProperties(
+                            PropertyFactory.backgroundColor(
+                                "#111111"
+                            )
+                        )
+                    )
+                    .withLayer(RasterLayer("esri-satellite-layer", "esri-satellite"))
+                    .withLayer(RasterLayer("esri-reference-layer", "esri-reference"))
+
+
             }
 
-            map.addOnCameraMoveListener {
-                val target = map.cameraPosition.target
-                if (target != null) {
-                    onMapCenterChanged(target.latitude, target.longitude)
+            map.setStyle(builder) { style ->
+                Log.d(
+                    "QiblaMapDiag",
+                    "Style.OnStyleLoaded callback invoked for style: ${uiState.selectedMapStyle}"
+                )
+                val layers = style.layers
+                val sources = style.sources
+                Log.d(
+                    "QiblaMapDiag",
+                    "Loaded style layers count: ${layers.size}, sources count: ${sources.size}"
+                )
+                layers.forEach { layer ->
+                    Log.d(
+                        "QiblaMapDiag",
+                        "Layer ID: ${layer.id}, type: ${layer.javaClass.simpleName}, minzoom: ${layer.minZoom}, maxzoom: ${layer.maxZoom}"
+                    )
                 }
+                sources.forEach { source ->
+                    Log.d(
+                        "QiblaMapDiag",
+                        "Source ID: ${source.id}, type: ${source.javaClass.simpleName}"
+                    )
+                }
+
+                if (!isMapInitialized) {
+                    map.cameraPosition = CameraPosition.Builder()
+                        .target(LatLng(initialLat, initialLon))
+                        .zoom(17.0)
+                        .bearing(uiState.mapOrientationOffset.toDouble())
+                        .build()
+                    isMapInitialized = true
+                    map.addOnCameraMoveListener {
+                        val target = map.cameraPosition.target
+                        if (target != null) {
+                            onMapCenterChanged(target.latitude, target.longitude)
+                        }
+                    }
+                }
+
+                val lat = uiState.latitude ?: initialLat
+                val lon = uiState.longitude ?: initialLon
+                currentMarker?.remove()
+                currentMarker = addMarkerSafely(map, lat, lon, context)
             }
         }
     }
@@ -381,6 +514,17 @@ fun MainCompassContent(
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    if (showMapStyleDialog) {
+        MapStyleSelectionDialog(
+            selectedStyle = uiState.selectedMapStyle,
+            onSelectStyle = { style ->
+                onSelectMapStyle(style)
+                showMapStyleDialog = false
+            },
+            onDismissRequest = { showMapStyleDialog = false }
+        )
+    }
 
     if (isLandscape) {
         Row(
@@ -484,7 +628,10 @@ fun MainCompassContent(
                         AdvancedControlsPanel(
                             mapView = mapView,
                             orientationAngle = uiState.mapOrientationOffset,
+                            selectedMapStyle = uiState.selectedMapStyle,
                             onSetOrientation = onSetMapOrientationOffset,
+                            onCycleMapStyle = onCycleMapStyle,
+                            onOpenMapStyleDialog = { showMapStyleDialog = true },
                             isMapAtCurrentLocation = uiState.isMapAtCurrentLocation,
                             latitude = uiState.latitude,
                             longitude = uiState.longitude,
@@ -601,7 +748,10 @@ fun MainCompassContent(
                         AdvancedControlsPanel(
                             mapView = mapView,
                             orientationAngle = uiState.mapOrientationOffset,
+                            selectedMapStyle = uiState.selectedMapStyle,
                             onSetOrientation = onSetMapOrientationOffset,
+                            onCycleMapStyle = onCycleMapStyle,
+                            onOpenMapStyleDialog = { showMapStyleDialog = true },
                             isMapAtCurrentLocation = uiState.isMapAtCurrentLocation,
                             latitude = uiState.latitude,
                             longitude = uiState.longitude,
@@ -910,11 +1060,15 @@ fun CompassMapWidget(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedControlsPanel(
     mapView: MapView,
     orientationAngle: Float,
+    selectedMapStyle: MapStyleType,
     onSetOrientation: (Float) -> Unit,
+    onCycleMapStyle: () -> Unit,
+    onOpenMapStyleDialog: () -> Unit,
     modifier: Modifier = Modifier,
     isMapAtCurrentLocation: Boolean = true,
     latitude: Double? = null,
@@ -936,39 +1090,155 @@ fun AdvancedControlsPanel(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Control buttons row: [Zoom Out] [Rotate CCW] [Angle Text] [Rotate CW] [Zoom In] [My Location]
+        // Level 1: Upper Control Row (Map Style switcher & Return to location)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Map Style Switcher (Level 1: Tap to cycle, hold for dialog)
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_map_style)) } },
+                state = rememberTooltipState()
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .combinedClickable(
+                            onClick = onCycleMapStyle,
+                            onLongClick = onOpenMapStyleDialog
+                        )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val icon = when (selectedMapStyle) {
+                            MapStyleType.STANDARD -> Icons.Default.Map
+                            MapStyleType.SATELLITE -> Icons.Default.Satellite
+                            MapStyleType.TOPOGRAPHIC -> Icons.Default.Terrain
+                            MapStyleType.DARK -> Icons.Default.DarkMode
+                            MapStyleType.HYBRID -> Icons.Default.Layers
+                        }
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = stringResource(R.string.tooltip_map_style),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            // Return to current location button (Level 1: Upper right when map is panned)
+            if (!isMapAtCurrentLocation) {
+                TooltipBox(
+                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                    tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_my_location)) } },
+                    state = rememberTooltipState()
+                ) {
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        ),
+                        modifier = Modifier
+                            .height(38.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable {
+                                if (latitude != null && longitude != null) {
+                                    mapView.getMapAsync { map ->
+                                        map.animateCamera(
+                                            CameraUpdateFactory.newCameraPosition(
+                                                CameraPosition.Builder()
+                                                    .target(LatLng(latitude, longitude))
+                                                    .zoom(17.0)
+                                                    .bearing(orientationAngle.toDouble())
+                                                    .build()
+                                            ),
+                                            1000
+                                        )
+                                    }
+                                    onReturnToCurrentLocation()
+                                }
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_my_location),
+                                contentDescription = stringResource(R.string.qibla_return_to_location),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Level 2: Lower Control Row [Zoom Out] [Rotate CCW] [Angle Text] [Rotate CW] [Zoom In]
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedIconButton(
-                onClick = {
-                    mapView.getMapAsync { map ->
-                        map.animateCamera(CameraUpdateFactory.zoomOut())
-                    }
-                },
-                modifier = Modifier.size(40.dp)
+            // Zoom Out Button
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_zoom_out)) } },
+                state = rememberTooltipState()
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_map_zoom_out),
-                    contentDescription = "Zoom Out",
-                    modifier = Modifier.size(20.dp)
-                )
+                OutlinedIconButton(
+                    onClick = {
+                        mapView.getMapAsync { map ->
+                            map.animateCamera(CameraUpdateFactory.zoomOut())
+                        }
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_map_zoom_out),
+                        contentDescription = stringResource(R.string.tooltip_zoom_out),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
-            OutlinedIconButton(
-                onClick = {
-                    val newAngle = (orientationAngle - 1f).coerceIn(-180f, 180f)
-                    onSetOrientation(newAngle)
-                },
-                modifier = Modifier.size(40.dp)
+            // Rotate CCW Button
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_rotate_ccw)) } },
+                state = rememberTooltipState()
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_rotate_ccw),
-                    contentDescription = "Rotate CCW",
-                    modifier = Modifier.size(20.dp)
-                )
+                OutlinedIconButton(
+                    onClick = {
+                        val newAngle = (orientationAngle - 1f).coerceIn(-180f, 180f)
+                        onSetOrientation(newAngle)
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_rotate_ccw),
+                        contentDescription = stringResource(R.string.tooltip_rotate_ccw),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
 
             OutlinedTextField(
@@ -998,63 +1268,44 @@ fun AdvancedControlsPanel(
                 suffix = { Text("°", fontSize = 13.sp) }
             )
 
-            OutlinedIconButton(
-                onClick = {
-                    val newAngle = (orientationAngle + 1f).coerceIn(-180f, 180f)
-                    onSetOrientation(newAngle)
-                },
-                modifier = Modifier.size(40.dp)
+            // Rotate CW Button
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_rotate_cw)) } },
+                state = rememberTooltipState()
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_rotate_cw),
-                    contentDescription = "Rotate CW",
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            OutlinedIconButton(
-                onClick = {
-                    mapView.getMapAsync { map ->
-                        map.animateCamera(CameraUpdateFactory.zoomIn())
-                    }
-                },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_map_zoom_in),
-                    contentDescription = "Zoom In",
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            if (!isMapAtCurrentLocation) {
                 OutlinedIconButton(
                     onClick = {
-                        if (latitude != null && longitude != null) {
-                            mapView.getMapAsync { map ->
-                                map.animateCamera(
-                                    CameraUpdateFactory.newCameraPosition(
-                                        CameraPosition.Builder()
-                                            .target(LatLng(latitude, longitude))
-                                            .zoom(17.0)
-                                            .bearing(orientationAngle.toDouble())
-                                            .build()
-                                    ),
-                                    1000
-                                )
-                            }
-                            onReturnToCurrentLocation()
-                        }
+                        val newAngle = (orientationAngle + 1f).coerceIn(-180f, 180f)
+                        onSetOrientation(newAngle)
                     },
-                    modifier = Modifier.size(40.dp),
-                    colors = IconButtonDefaults.outlinedIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_my_location),
-                        contentDescription = stringResource(R.string.qibla_return_to_location),
+                        painter = painterResource(id = R.drawable.ic_rotate_cw),
+                        contentDescription = stringResource(R.string.tooltip_rotate_cw),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            // Zoom In Button
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_zoom_in)) } },
+                state = rememberTooltipState()
+            ) {
+                OutlinedIconButton(
+                    onClick = {
+                        mapView.getMapAsync { map ->
+                            map.animateCamera(CameraUpdateFactory.zoomIn())
+                        }
+                    },
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_map_zoom_in),
+                        contentDescription = stringResource(R.string.tooltip_zoom_in),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1337,4 +1588,92 @@ private fun addMarkerSafely(
         e.printStackTrace()
         return null
     }
+}
+
+@Composable
+fun MapStyleSelectionDialog(
+    selectedStyle: MapStyleType,
+    onSelectStyle: (MapStyleType) -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = {
+            Text(
+                text = stringResource(R.string.map_style_title),
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MapStyleType.entries.forEach { style ->
+                    val isSelected = style == selectedStyle
+                    Card(
+                        onClick = { onSelectStyle(style) },
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSelected)
+                                MaterialTheme.colorScheme.primaryContainer
+                            else
+                                MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                val icon = when (style) {
+                                    MapStyleType.STANDARD -> Icons.Default.Map
+                                    MapStyleType.SATELLITE -> Icons.Default.Satellite
+                                    MapStyleType.TOPOGRAPHIC -> Icons.Default.Terrain
+                                    MapStyleType.DARK -> Icons.Default.DarkMode
+                                    MapStyleType.HYBRID -> Icons.Default.Layers
+                                }
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (isSelected)
+                                        MaterialTheme.colorScheme.primary
+                                    else
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = stringResource(style.labelResId),
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    ),
+                                    color = if (isSelected)
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    else
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }

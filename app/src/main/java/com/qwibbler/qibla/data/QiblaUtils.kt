@@ -19,6 +19,7 @@ object QiblaUtils {
     const val KEY_CITY_NAME = "salah_city_name"
     const val KEY_LOCATION_MODE = "salah_location_mode"
     const val KEY_USE_INTERNET = "salah_use_internet"
+    const val KEY_MAP_STYLE = "salah_map_style"
     
     const val LOCATION_MODE_AUTO = "auto"
     const val LOCATION_MODE_MANUAL = "manual"
@@ -118,6 +119,23 @@ object QiblaUtils {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit {
             putBoolean(KEY_USE_INTERNET, enabled)
+        }
+    }
+
+    fun getSavedMapStyle(context: Context): MapStyleType {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val styleName = prefs.getString(KEY_MAP_STYLE, MapStyleType.STANDARD.name)
+        return try {
+            MapStyleType.valueOf(styleName ?: MapStyleType.STANDARD.name)
+        } catch (_: Exception) {
+            MapStyleType.STANDARD
+        }
+    }
+
+    fun saveMapStyle(context: Context, style: MapStyleType) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit {
+            putString(KEY_MAP_STYLE, style.name)
         }
     }
 }

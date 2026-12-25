@@ -62,7 +62,9 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     onRequestLocationPermission = { requestLocationPermissions() },
-                    onSetMapOrientationOffset = { viewModel.setMapOrientationOffset(it) }
+                    onSetMapOrientationOffset = { viewModel.setMapOrientationOffset(it) },
+                    onSelectMapStyle = { viewModel.setMapStyle(it) },
+                    onCycleMapStyle = { viewModel.cycleMapStyle() }
                 )
 
                 if (uiState.showLocationSettings) {

@@ -3,6 +3,8 @@ package com.qwibbler.qibla
 import com.qwibbler.qibla.data.QiblaUtils
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.net.HttpURLConnection
+import java.net.URL
 
 class QiblaUtilsTest {
 
@@ -40,5 +42,53 @@ class QiblaUtilsTest {
         // Test reverse boundary: current = 10, target = 350 -> delta should be -20
         val delta2 = QiblaUtils.getShortestAngleDelta(10f, 350f)
         assertEquals(-20f, delta2, 0.001f)
+    }
+
+    @Test
+    fun testCartoDarkTileProvider() {
+        val url = URL("https://basemaps.cartocdn.com/rastertiles/dark_all/0/0/0.png")
+        val connection = url.openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 5000
+        connection.readTimeout = 5000
+        val responseCode = connection.responseCode
+        assertEquals(200, responseCode)
+        connection.disconnect()
+    }
+
+    @Test
+    fun testEsriSatelliteTileProvider() {
+        val url = URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/0/0/0")
+        val connection = url.openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 5000
+        connection.readTimeout = 5000
+        val responseCode = connection.responseCode
+        assertEquals(200, responseCode)
+        connection.disconnect()
+    }
+
+    @Test
+    fun testEsriTopographicTileProvider() {
+        val url = URL("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/0/0/0")
+        val connection = url.openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 5000
+        connection.readTimeout = 5000
+        val responseCode = connection.responseCode
+        assertEquals(200, responseCode)
+        connection.disconnect()
+    }
+
+    @Test
+    fun testEsriReferenceTileProvider() {
+        val url = URL("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/0/0/0")
+        val connection = url.openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 5000
+        connection.readTimeout = 5000
+        val responseCode = connection.responseCode
+        assertEquals(200, responseCode)
+        connection.disconnect()
     }
 }
