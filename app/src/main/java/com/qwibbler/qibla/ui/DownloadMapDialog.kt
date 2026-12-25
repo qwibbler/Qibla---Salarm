@@ -55,10 +55,13 @@ import com.qwibbler.qibla.data.RecentLocation
 import com.qwibbler.qibla.data.SearchCityResult
 import com.qwibbler.qibla.ui.components.buttons.QiblaOutlinedButton
 import com.qwibbler.qibla.ui.components.buttons.QiblaPrimaryButton
+import com.qwibbler.qibla.ui.components.cards.QiblaCard
+import com.qwibbler.qibla.ui.components.cards.QiblaInteractiveCard
 import com.qwibbler.qibla.ui.components.chips.QiblaSuggestionChip
 import com.qwibbler.qibla.ui.components.feedback.QiblaLoadingView
 import com.qwibbler.qibla.ui.components.inputs.QiblaCoordinateTextField
 import com.qwibbler.qibla.ui.components.inputs.QiblaSearchTextField
+import com.qwibbler.qibla.ui.theme.QiblaSpacing
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
@@ -100,17 +103,18 @@ fun DownloadMapDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(QiblaSpacing.normal)
     ) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(QiblaSpacing.normal)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -132,7 +136,7 @@ fun DownloadMapDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.medium))
 
                 // Current Location Card
                 if (currentLatitude != null && currentLongitude != null) {
@@ -143,43 +147,44 @@ fun DownloadMapDialog(
                         currentLatitude,
                         currentLongitude
                     )
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                        modifier = Modifier.fillMaxWidth()
+                    QiblaCard(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
                     ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.LocationOn,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.use_current_location),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-
-                            CityDownloadItemRow(
-                                cityName = locationLabel,
-                                latitude = currentLatitude,
-                                longitude = currentLongitude,
-                                offlineMaps = offlineMaps,
-                                isInternetEnabled = isInternetEnabled,
-                                onDownloadMap = onDownloadMap,
-                                onPauseDownload = onPauseDownload,
-                                onResumeDownload = onResumeDownload,
-                                onCancelDownload = onCancelDownload
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = QiblaSpacing.extraSmall,
+                                vertical = 2.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.use_current_location),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
+
+                        CityDownloadItemRow(
+                            cityName = locationLabel,
+                            latitude = currentLatitude,
+                            longitude = currentLongitude,
+                            offlineMaps = offlineMaps,
+                            isInternetEnabled = isInternetEnabled,
+                            onDownloadMap = onDownloadMap,
+                            onPauseDownload = onPauseDownload,
+                            onResumeDownload = onResumeDownload,
+                            onCancelDownload = onCancelDownload
+                        )
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
                 }
 
                 // Recent Locations chips if available
@@ -189,9 +194,9 @@ fun DownloadMapDialog(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(QiblaSpacing.small - 2.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(recentLocations) { recent ->
@@ -243,7 +248,7 @@ fun DownloadMapDialog(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
                 }
 
                 // Search Box
@@ -258,7 +263,7 @@ fun DownloadMapDialog(
                     placeholderText = stringResource(R.string.search_city_hint)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
                 // Toggle manual coordinates input
                 QiblaOutlinedButton(
@@ -268,25 +273,25 @@ fun DownloadMapDialog(
                 )
 
                 if (showManualInput) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 4.dp)
+                            .padding(horizontal = QiblaSpacing.extraSmall)
                     ) {
                         QiblaCoordinateTextField(
                             value = latText,
                             onValueChange = { latText = it },
                             label = stringResource(R.string.latitude_label)
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
                         QiblaCoordinateTextField(
                             value = lonText,
                             onValueChange = { lonText = it },
                             label = stringResource(R.string.longitude_label)
                         )
                         if (coordError != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
                             coordError?.let {
                                 Text(
                                     text = it,
@@ -295,7 +300,7 @@ fun DownloadMapDialog(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(QiblaSpacing.small))
                         QiblaPrimaryButton(
                             text = stringResource(R.string.download_map),
                             onClick = {
@@ -316,7 +321,7 @@ fun DownloadMapDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
                 if (isSearchingOnline) {
                     QiblaLoadingView()
@@ -332,7 +337,10 @@ fun DownloadMapDialog(
                                     text = stringResource(R.string.offline_cities),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp)
+                                    modifier = Modifier.padding(
+                                        vertical = QiblaSpacing.extraSmall,
+                                        horizontal = QiblaSpacing.small
+                                    )
                                 )
                             }
                             items(offlineResults) { city ->
@@ -358,7 +366,7 @@ fun DownloadMapDialog(
 
                         if (query.trim().length >= 2) {
                             item {
-                                Surface(
+                                QiblaInteractiveCard(
                                     onClick = {
                                         if (!isInternetEnabled) {
                                             onToggleInternet(true)
@@ -370,14 +378,11 @@ fun DownloadMapDialog(
                                             hasSearchedOnline = true
                                         }
                                     },
-                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 8.dp)
+                                    containerColor = if (isInternetEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+                                    modifier = Modifier.padding(vertical = QiblaSpacing.extraSmall)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
@@ -385,7 +390,7 @@ fun DownloadMapDialog(
                                             contentDescription = null,
                                             tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
                                         )
-                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Spacer(modifier = Modifier.width(QiblaSpacing.medium))
                                         Text(
                                             text = if (isInternetEnabled) {
                                                 stringResource(
@@ -410,7 +415,10 @@ fun DownloadMapDialog(
                                     text = stringResource(R.string.online_cities),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp)
+                                    modifier = Modifier.padding(
+                                        vertical = QiblaSpacing.extraSmall,
+                                        horizontal = QiblaSpacing.small
+                                    )
                                 )
                             }
                             items(onlineResults) { item ->
@@ -434,7 +442,7 @@ fun DownloadMapDialog(
                                     text = stringResource(R.string.no_offline_cities_found),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(16.dp)
+                                    modifier = Modifier.padding(QiblaSpacing.normal)
                                 )
                             }
                         }
@@ -465,7 +473,7 @@ private fun CityDownloadItemRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp, horizontal = 8.dp)
+            .padding(vertical = QiblaSpacing.extraSmall + 2.dp, horizontal = QiblaSpacing.small)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -545,7 +553,7 @@ private fun CityDownloadItemRow(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Downloaded",
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(end = 4.dp)
+                                modifier = Modifier.padding(end = QiblaSpacing.extraSmall)
                             )
                             IconButton(onClick = { onCancelDownload(matchedItem) }) {
                                 Icon(
@@ -585,7 +593,7 @@ private fun CityDownloadItemRow(
         if (matchedItem != null) {
             when (matchedItem.state) {
                 OfflineMapState.DOWNLOADING -> {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
                     LinearProgressIndicator(
                         progress = { (matchedItem.progressPercent / 100f).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth()
@@ -599,7 +607,7 @@ private fun CityDownloadItemRow(
                 }
 
                 OfflineMapState.PAUSED -> {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
                     LinearProgressIndicator(
                         progress = { (matchedItem.progressPercent / 100f).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth(),

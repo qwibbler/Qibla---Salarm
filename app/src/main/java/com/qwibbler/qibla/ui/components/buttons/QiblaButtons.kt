@@ -1,5 +1,7 @@
 package com.qwibbler.qibla.ui.components.buttons
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -11,6 +13,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,11 +37,17 @@ fun QiblaPrimaryButton(
         ),
         shape = MaterialTheme.shapes.medium
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
-        Text(text = text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -60,11 +69,17 @@ fun QiblaSecondaryButton(
         ),
         shape = MaterialTheme.shapes.medium
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            Spacer(modifier = Modifier.width(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
-        Text(text = text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -88,11 +103,17 @@ fun QiblaContainerButton(
         ),
         shape = MaterialTheme.shapes.medium
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = contentColor)
-            Spacer(modifier = Modifier.width(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null, tint = contentColor)
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
-        Text(text = text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -110,11 +131,17 @@ fun QiblaOutlinedButton(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(text = text, style = MaterialTheme.typography.bodyLarge)
         }
-        Text(text = text, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

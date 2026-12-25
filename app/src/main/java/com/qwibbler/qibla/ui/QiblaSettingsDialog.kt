@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -59,6 +60,7 @@ import com.qwibbler.qibla.data.OfflineMapItem
 import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.RecentLocation
 import com.qwibbler.qibla.ui.components.buttons.QiblaContainerButton
+import com.qwibbler.qibla.ui.components.buttons.QiblaOutlinedButton
 import com.qwibbler.qibla.ui.components.buttons.QiblaPrimaryButton
 import com.qwibbler.qibla.ui.components.buttons.QiblaSecondaryButton
 import com.qwibbler.qibla.ui.components.cards.QiblaCard
@@ -66,6 +68,7 @@ import com.qwibbler.qibla.ui.components.cards.QiblaInfoCard
 import com.qwibbler.qibla.ui.components.cards.QiblaInteractiveCard
 import com.qwibbler.qibla.ui.components.chips.QiblaStatusBadge
 import com.qwibbler.qibla.ui.components.chips.QiblaSuggestionChip
+import com.qwibbler.qibla.ui.theme.QiblaSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,11 +122,11 @@ fun QiblaSettingsDialog(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest
     ) {
-        val locale = LocalConfiguration.current.locales.get(0)
+        val locale = LocalConfiguration.current.locales[0]
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = QiblaSpacing.large)
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
@@ -131,7 +134,7 @@ fun QiblaSettingsDialog(
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
 
             // ================= 2. OFFLINE MAPS SECTION =================
             Text(
@@ -139,39 +142,28 @@ fun QiblaSettingsDialog(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
             if (!isInternetEnabled) {
                 Text(
                     text = stringResource(R.string.enable_internet_to_download),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(bottom = 6.dp)
+                    modifier = Modifier.padding(bottom = QiblaSpacing.extraSmall + 2.dp)
                 )
             }
-
-            QiblaContainerButton(
-                text = stringResource(R.string.download_map),
-                onClick = onOpenDownloadMap,
-                enabled = isInternetEnabled,
-                icon = Icons.Default.Download,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
 
             if (offlineMaps.isEmpty()) {
                 Text(
                     text = stringResource(R.string.no_offline_maps),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 4.dp)
+                    modifier = Modifier.padding(vertical = QiblaSpacing.extraSmall)
                 )
             } else {
                 offlineMaps.forEach { item ->
                     QiblaCard(
-                        modifier = Modifier.padding(vertical = 4.dp),
+                        modifier = Modifier.padding(vertical = QiblaSpacing.extraSmall),
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Row(
@@ -186,7 +178,7 @@ fun QiblaSettingsDialog(
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(QiblaSpacing.small))
                                     Text(
                                         text = item.name,
                                         style = MaterialTheme.typography.bodyLarge.copy(
@@ -328,7 +320,7 @@ fun QiblaSettingsDialog(
                         }
 
                         if (item.state == OfflineMapState.DOWNLOADING || item.state == OfflineMapState.PAUSED) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
                             LinearProgressIndicator(
                                 progress = { (item.progressPercent / 100f).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -339,9 +331,20 @@ fun QiblaSettingsDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
+
+            QiblaContainerButton(
+                text = stringResource(R.string.download_map),
+                onClick = onOpenDownloadMap,
+                enabled = isInternetEnabled,
+                icon = Icons.Default.Download,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
             HorizontalDivider()
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
 
             // ================= 1. CURRENT LOCATION SECTION =================
             Text(
@@ -351,7 +354,7 @@ fun QiblaSettingsDialog(
             )
 
             if (!cityName.isNullOrEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
                 Text(
                     text = stringResource(R.string.salarm_currently_viewing_prefix, cityName),
                     style = MaterialTheme.typography.bodyMedium,
@@ -359,7 +362,7 @@ fun QiblaSettingsDialog(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.medium))
 
             QiblaInteractiveCard(
                 onClick = onUseCurrentLocation,
@@ -373,7 +376,7 @@ fun QiblaSettingsDialog(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(QiblaSpacing.normal))
                     Text(
                         text = stringResource(R.string.use_gps_location),
                         style = MaterialTheme.typography.titleMedium,
@@ -382,7 +385,7 @@ fun QiblaSettingsDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
             QiblaContainerButton(
                 text = stringResource(R.string.select_city),
@@ -392,7 +395,7 @@ fun QiblaSettingsDialog(
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
             QiblaContainerButton(
                 text = stringResource(R.string.manual_coordinates),
@@ -403,7 +406,7 @@ fun QiblaSettingsDialog(
             )
 
             if (recentLocations.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.medium))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -419,7 +422,7 @@ fun QiblaSettingsDialog(
                     }
                 }
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(QiblaSpacing.small),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(recentLocations) { recent ->
@@ -431,9 +434,9 @@ fun QiblaSettingsDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
             HorizontalDivider()
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
 
             // ================= 3. APPEARANCE SECTION (THEME & LANGUAGE) =================
             Text(
@@ -441,7 +444,7 @@ fun QiblaSettingsDialog(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
             val themeLabel = when (themeMode) {
                 "light" -> stringResource(R.string.theme_light)
@@ -456,7 +459,7 @@ fun QiblaSettingsDialog(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
             val langLabel = when (languageTag) {
                 "en" -> "English"
@@ -472,9 +475,9 @@ fun QiblaSettingsDialog(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
             HorizontalDivider()
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.normal))
 
             // ================= 4. PERMISSIONS SECTION =================
             Text(
@@ -482,7 +485,7 @@ fun QiblaSettingsDialog(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
             // GPS Permission Card
             QiblaInfoCard(isError = !hasGpsPermission) {
@@ -497,7 +500,7 @@ fun QiblaSettingsDialog(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(QiblaSpacing.small))
                         Text(
                             text = stringResource(R.string.gps_permission_title),
                             style = MaterialTheme.typography.titleSmall
@@ -512,14 +515,14 @@ fun QiblaSettingsDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
                 Text(
                     text = stringResource(R.string.gps_permission_explanation),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
                 if (hasGpsPermission) {
                     QiblaSecondaryButton(
@@ -534,7 +537,7 @@ fun QiblaSettingsDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
             // Internet Permission & Toggle Card
             QiblaInfoCard(isError = !isInternetEnabled) {
@@ -549,7 +552,7 @@ fun QiblaSettingsDialog(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(QiblaSpacing.small))
                         Text(
                             text = stringResource(R.string.internet_permission_title),
                             style = MaterialTheme.typography.titleSmall
@@ -564,14 +567,14 @@ fun QiblaSettingsDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall + 2.dp))
                 Text(
                     text = stringResource(R.string.internet_permission_explanation),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
                 if (isInternetEnabled) {
                     QiblaSecondaryButton(
@@ -586,7 +589,7 @@ fun QiblaSettingsDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(QiblaSpacing.extraLarge))
         }
     }
 }
@@ -608,12 +611,12 @@ fun ThemeSettingsDialog(
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(QiblaSpacing.normal)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
+                    .padding(QiblaSpacing.large - 4.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -629,17 +632,17 @@ fun ThemeSettingsDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.normal))
 
                 Text(
                     text = stringResource(R.string.theme_section),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(QiblaSpacing.small)
                 ) {
                     listOf(
                         "system" to stringResource(R.string.theme_system),
@@ -650,32 +653,29 @@ fun ThemeSettingsDialog(
                         if (isSelected) {
                             QiblaPrimaryButton(
                                 text = label,
-                                onClick = { onSelectTheme(key) }
+                                onClick = { onSelectTheme(key) },
+                                icon = Icons.Default.Check
                             )
                         } else {
-                            QiblaContainerButton(
+                            QiblaOutlinedButton(
                                 text = label,
-                                onClick = { onSelectTheme(key) },
-                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                                    alpha = 0.5f
-                                ),
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                onClick = { onSelectTheme(key) }
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.large))
 
                 Text(
                     text = stringResource(R.string.accent_color_section),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.small))
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(QiblaSpacing.medium)
                 ) {
                     val accents = listOf(
                         "purple" to R.string.accent_purple,
@@ -720,7 +720,7 @@ fun ThemeSettingsDialog(
                                 },
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .padding(4.dp),
+                                    .padding(QiblaSpacing.extraSmall),
                                 border = if (isSelected) BorderStroke(
                                     2.dp,
                                     MaterialTheme.colorScheme.onSurface
@@ -753,12 +753,12 @@ fun LanguageSelectionDialog(
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(QiblaSpacing.normal)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
+                    .padding(QiblaSpacing.large - 4.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -774,51 +774,36 @@ fun LanguageSelectionDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(QiblaSpacing.normal))
 
                 val languages = listOf(
-                    "" to stringResource(R.string.language_system), // System Default translated
-                    "en" to "English",                               // Untranslated in own script
-                    "ar" to "العربية",                              // Untranslated in own script
-                    "ur" to "اردو"                                  // Untranslated in own script
+                    "" to stringResource(R.string.language_system),
+                    "en" to "English",
+                    "ar" to "العربية",
+                    "ur" to "اردو"
                 )
 
                 languages.forEach { (tag, label) ->
                     val isSelected = currentLanguage == tag
-                    Surface(
-                        onClick = {
-                            onSelectLanguage(tag)
-                            onDismiss()
-                        },
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                ),
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
+                    if (isSelected) {
+                        QiblaPrimaryButton(
+                            text = label,
+                            onClick = {
+                                onSelectLanguage(tag)
+                                onDismiss()
+                            },
+                            icon = Icons.Default.Check
+                        )
+                    } else {
+                        QiblaOutlinedButton(
+                            text = label,
+                            onClick = {
+                                onSelectLanguage(tag)
+                                onDismiss()
                             }
-                        }
+                        )
                     }
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
                 }
             }
         }
