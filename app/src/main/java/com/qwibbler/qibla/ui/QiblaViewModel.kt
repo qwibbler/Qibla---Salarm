@@ -57,7 +57,7 @@ data class QiblaUiState(
     val isOfflineMapAvailable: Boolean = false,
     val offlineMaps: List<OfflineMapItem> = emptyList(),
     val themeMode: String = "system",
-    val accentColor: String = "purple",
+    val accentColor: String = "darkGreen",
     val languageTag: String = ""
 )
 

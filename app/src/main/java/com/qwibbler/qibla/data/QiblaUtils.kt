@@ -187,7 +187,7 @@ object QiblaUtils {
 
     fun getSavedAccentColor(context: Context): String {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return prefs.getString(KEY_ACCENT_COLOR, "purple") ?: "purple"
+        return prefs.getString(KEY_ACCENT_COLOR, "darkGreen") ?: "darkGreen"
     }
 
     fun saveAccentColor(context: Context, accent: String) {

@@ -269,11 +269,30 @@
     <color name="colorDisabled">#611D1B20</color>
     <color name="calendarDotColor">#43A047</color>
 
+    <!-- DARK GREEN COLORS -->
+    <color name="darkGreenColorAccent">#1B4332</color>
+    <color name="darkGreenColorPrimary">#1B4332</color>
+    <color name="darkGreenPrimaryInverse">#52B788</color>
+    <color name="darkGreenPrimaryContainer">#D8F3DC</color>
+    <color name="darkGreenOnPrimary">#FFFFFF</color>
+    <color name="darkGreenOnPrimaryContainer">#081C15</color>
+    <color name="darkGreenSecondaryContainer">#B7E4C7</color>
+    <color name="darkGreenColorSurface">#F0F7F4</color>
+    <color name="darkGreenColorInverseSurface">#1B2620</color>
+    <color name="darkGreenSurfaceContainerLowest">#FFFFFF</color>
+    <color name="darkGreenSurfaceContainerHighest">#D0E1D4</color>
+    <color name="darkGreenColorBackground">#FEFBFF</color>
+    <color name="darkGreenColorSecondary">#4F5D53</color>
+    <color name="darkGreenColorTertiary">#2D6A4F</color>
+    <color name="darkGreenAnalogWidgetPrimary">#1B4332</color>
+    <color name="darkGreenAnalogWidgetSecondary">#2D6A4F</color>
+
     <!-- NIGHT MODE BACKGROUND COLORS -->
     <color name="nightDefaultColorBackground">#1A1B20</color>
     <color name="nightBlueColorBackground">#14181B</color>
     <color name="nightBlueGrayColorBackground">#161717</color>
     <color name="nightBrownColorBackground">#171515</color>
+    <color name="nightDarkGreenColorBackground">#0B130F</color>
     <color name="nightGreenColorBackground">#151915</color>
     <color name="nightIndigoColorBackground">#151519</color>
     <color name="nightOrangeColorBackground">#1C1812</color>

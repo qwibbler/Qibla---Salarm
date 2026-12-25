@@ -24,6 +24,18 @@ enum class AccentColor(
     val backgroundRes: Int,
     val surfaceRes: Int
 ) {
+    DARK_GREEN(
+        "darkGreen",
+        R.color.darkGreenColorPrimary,
+        R.color.darkGreenPrimaryContainer,
+        R.color.darkGreenOnPrimary,
+        R.color.darkGreenOnPrimaryContainer,
+        R.color.darkGreenColorSecondary,
+        R.color.darkGreenSecondaryContainer,
+        R.color.darkGreenColorTertiary,
+        R.color.darkGreenColorBackground,
+        R.color.darkGreenColorSurface
+    ),
     PURPLE(
         "purple",
         R.color.purpleColorPrimary,
@@ -156,18 +168,6 @@ enum class AccentColor(
         R.color.blackColorBackground,
         R.color.blackColorSurface
     ),
-    TEAL(
-        "teal",
-        R.color.greenColorPrimary,
-        R.color.greenPrimaryContainer,
-        R.color.greenOnPrimary,
-        R.color.greenOnPrimaryContainer,
-        R.color.greenColorSecondary,
-        R.color.greenSecondaryContainer,
-        R.color.greenColorTertiary,
-        R.color.greenColorBackground,
-        R.color.greenColorSurface
-    ),
     AMBER(
         "amber",
         R.color.yellowColorPrimary,
@@ -197,11 +197,11 @@ enum class AccentColor(
 @Composable
 fun QiblaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    accentColorKey: String = "purple",
+    accentColorKey: String = "darkGreen",
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val accent = AccentColor.entries.find { it.key == accentColorKey } ?: AccentColor.PURPLE
+    val accent = AccentColor.entries.find { it.key == accentColorKey } ?: AccentColor.DARK_GREEN
 
     val primary = colorResource(id = accent.primaryRes)
     val primaryContainer = colorResource(id = accent.primaryContainerRes)

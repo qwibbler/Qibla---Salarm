@@ -261,6 +261,38 @@
     <color name="yellowAnalogWidgetPrimary">#FFF59D</color>
     <color name="yellowAnalogWidgetSecondary">#FFFACE</color>
 
+    <!-- NIGHT MODE BACKGROUND COLORS -->
+    <color name="nightDefaultColorBackground">#1A1B20</color>
+    <color name="nightBlueColorBackground">#14181B</color>
+    <color name="nightBlueGrayColorBackground">#161717</color>
+    <color name="nightBrownColorBackground">#171515</color>
+    <color name="nightDarkGreenColorBackground">#0B130F</color>
+    <color name="nightGreenColorBackground">#151915</color>
+    <color name="nightIndigoColorBackground">#151519</color>
+    <color name="nightOrangeColorBackground">#1C1812</color>
+    <color name="nightPinkColorBackground">#1B1416</color>
+    <color name="nightPurpleColorBackground">#181419</color>
+    <color name="nightRedColorBackground">#1B1414</color>
+    <color name="nightYellowColorBackground">#1C1B15</color>
+
+    <!-- DARK GREEN COLORS -->
+    <color name="darkGreenColorAccent">#52B788</color>
+    <color name="darkGreenColorPrimary">#52B788</color>
+    <color name="darkGreenPrimaryInverse">#1B4332</color>
+    <color name="darkGreenPrimaryContainer">#2D6A4F</color>
+    <color name="darkGreenOnPrimary">#081C15</color>
+    <color name="darkGreenOnPrimaryContainer">#D8F3DC</color>
+    <color name="darkGreenColorSurface">#13261D</color>
+    <color name="darkGreenColorInverseSurface">#E2ECE6</color>
+    <color name="darkGreenSurfaceContainerLowest">#080E0B</color>
+    <color name="darkGreenSurfaceContainerHighest">#31473D</color>
+    <color name="darkGreenSecondaryContainer">#3A5A40</color>
+    <color name="darkGreenColorBackground">@color/nightDarkGreenColorBackground</color>
+    <color name="darkGreenColorSecondary">#D8F3DC</color>
+    <color name="darkGreenColorTertiary">#74C69D</color>
+    <color name="darkGreenAnalogWidgetPrimary">#52B788</color>
+    <color name="darkGreenAnalogWidgetSecondary">#D8F3DC</color>
+
     <!-- MISCELLANEOUS -->
     <color name="colorGranted">#A5D6A7</color>
     <color name="colorAlert">@color/md_theme_error</color>

@@ -723,10 +723,10 @@ fun ThemeSettingsDialog(
                     horizontalArrangement = Arrangement.spacedBy(QiblaSpacing.medium)
                 ) {
                     val accents = listOf(
+                        "darkGreen" to R.string.accent_dark_green,
                         "purple" to R.string.accent_purple,
                         "blue" to R.string.accent_blue,
                         "blueGray" to R.string.accent_blue_gray,
-                        "teal" to R.string.accent_teal,
                         "green" to R.string.accent_green,
                         "brown" to R.string.accent_brown,
                         "amber" to R.string.accent_amber,
@@ -747,11 +747,11 @@ fun ThemeSettingsDialog(
                             Surface(
                                 shape = MaterialTheme.shapes.small,
                                 color = when (key) {
+                                    "darkGreen" -> colorResource(R.color.darkGreenColorPrimary)
                                     "purple" -> colorResource(R.color.purpleColorPrimary)
                                     "blue" -> colorResource(R.color.blueColorPrimary)
                                     "blueGray" -> colorResource(R.color.blueGrayColorPrimary)
                                     "brown" -> colorResource(R.color.brownColorPrimary)
-                                    "teal" -> colorResource(R.color.greenColorPrimary)
                                     "green" -> colorResource(R.color.greenColorPrimary)
                                     "indigo" -> colorResource(R.color.indigoColorPrimary)
                                     "orange" -> colorResource(R.color.orangeColorPrimary)
