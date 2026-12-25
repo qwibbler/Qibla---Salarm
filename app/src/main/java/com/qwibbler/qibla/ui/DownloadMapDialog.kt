@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -125,6 +127,7 @@ fun DownloadMapDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(QiblaSpacing.normal)
             ) {
                 Row(
@@ -230,7 +233,10 @@ fun DownloadMapDialog(
                 } else if (currentLatitude != null && currentLongitude != null) {
                     val locale = LocalConfiguration.current.locales[0]
                     val isGpsMode = locationMode == QiblaUtils.LOCATION_MODE_AUTO
-                    val cardTitle = if (isGpsMode) stringResource(R.string.use_current_location) else stringResource(R.string.salarm_current_location)
+                    val cardTitle =
+                        if (isGpsMode) stringResource(R.string.use_current_location) else stringResource(
+                            R.string.salarm_current_location
+                        )
                     val locationLabel = currentCityName ?: String.format(
                         locale,
                         "%.2f, %.2f",
@@ -393,23 +399,51 @@ fun DownloadMapDialog(
                             }
                         }
                         Spacer(modifier = Modifier.height(QiblaSpacing.small))
-                        QiblaPrimaryButton(
-                            text = stringResource(R.string.download_map),
-                            onClick = {
-                                val lat = latText.toDoubleOrNull()
-                                val lon = lonText.toDoubleOrNull()
-                                if (lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0) {
-                                    val name =
-                                        String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
-                                    onDownloadMap(lat, lon, name)
-                                    coordError = null
-                                } else {
-                                    coordError = "Enter valid coordinates (-90 to 90, -180 to 180)"
-                                }
-                            },
-                            enabled = isInternetEnabled,
-                            icon = Icons.Default.Download
-                        )
+
+                        val manualLat = latText.trim().toDoubleOrNull()
+                        val manualLon = lonText.trim().toDoubleOrNull()
+                        val isValidManualCoord =
+                            manualLat != null && manualLon != null && manualLat in -90.0..90.0 && manualLon in -180.0..180.0
+                        val manualMatchedItem = if (isValidManualCoord) {
+                            findMatchingOfflineMap(offlineMaps, "", manualLat, manualLon)
+                        } else null
+
+                        if (isValidManualCoord && manualMatchedItem != null) {
+                            CityDownloadItemRow(
+                                cityName = manualMatchedItem.name,
+                                latitude = manualLat,
+                                longitude = manualLon,
+                                offlineMaps = offlineMaps,
+                                isInternetEnabled = isInternetEnabled,
+                                isNetworkConnected = isNetworkConnected,
+                                onDownloadMap = onDownloadMap,
+                                onPauseDownload = onPauseDownload,
+                                onResumeDownload = onResumeDownload,
+                                onCancelDownload = onCancelDownload
+                            )
+                        } else {
+                            QiblaPrimaryButton(
+                                text = stringResource(R.string.download_map),
+                                onClick = {
+                                    if (isValidManualCoord) {
+                                        val name =
+                                            String.format(
+                                                Locale.US,
+                                                "Map (%.2f, %.2f)",
+                                                manualLat,
+                                                manualLon
+                                            )
+                                        onDownloadMap(manualLat, manualLon, name)
+                                        coordError = null
+                                    } else {
+                                        coordError =
+                                            "Enter valid coordinates (-90 to 90, -180 to 180)"
+                                    }
+                                },
+                                enabled = isInternetEnabled,
+                                icon = Icons.Default.Download
+                            )
+                        }
                     }
                 }
 
@@ -468,7 +502,8 @@ fun DownloadMapDialog(
                                         if (isNetworkConnected) {
                                             isSearchingOnline = true
                                             scope.launch {
-                                                onlineResults = NominatimClient.searchCity(query.trim())
+                                                onlineResults =
+                                                    NominatimClient.searchCity(query.trim())
                                                 isSearchingOnline = false
                                                 hasSearchedOnline = true
                                             }
@@ -751,13 +786,15 @@ private fun findMatchingOfflineMap(
     lon: Double?
 ): OfflineMapItem? {
     return offlineMaps.firstOrNull { item ->
-        val nameMatch = item.name.equals(name, ignoreCase = true) ||
-                (name.isNotBlank() && item.name.contains(name, ignoreCase = true)) ||
-                (item.name.isNotBlank() && name.contains(item.name, ignoreCase = true))
+        val nameMatch = name.isNotBlank() && (
+                item.name.equals(name, ignoreCase = true) ||
+                        item.name.contains(name, ignoreCase = true) ||
+                        name.contains(item.name, ignoreCase = true)
+                )
         val coordMatch =
             if (lat != null && lon != null && item.centerLat != null && item.centerLon != null) {
                 abs(item.centerLat - lat) < 0.05 && abs(item.centerLon - lon) < 0.05
             } else false
-        nameMatch || coordMatch
+        if (name.isBlank()) coordMatch else (nameMatch || coordMatch)
     }
 }

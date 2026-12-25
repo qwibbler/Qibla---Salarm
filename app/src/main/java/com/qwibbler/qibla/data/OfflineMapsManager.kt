@@ -15,6 +15,7 @@ import org.maplibre.android.offline.OfflineRegionStatus
 import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 enum class OfflineMapState {
     DOWNLOADING,
@@ -339,6 +340,17 @@ class OfflineMapsManager(private val context: Context) {
         centerLat: Double,
         centerLon: Double
     ) {
+        val existingItem = itemsMap.values.firstOrNull { item ->
+            item.centerLat != null && item.centerLon != null &&
+                    abs(item.centerLat - centerLat) < 0.05 && abs(item.centerLon - centerLon) < 0.05
+        }
+        if (existingItem != null) {
+            if (existingItem.state == OfflineMapState.PAUSED || existingItem.state == OfflineMapState.ERROR) {
+                resumeDownload(existingItem)
+            }
+            return
+        }
+
         val styleUrl = "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
         val delta = 0.08
         val north = (centerLat + delta).coerceIn(-85.0, 85.0)
