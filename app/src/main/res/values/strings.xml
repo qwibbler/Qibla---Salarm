@@ -56,6 +56,8 @@
     <string name="gps_permission_granted">Granted</string>
     <string name="gps_permission_not_granted">Not Granted</string>
     <string name="gps_permission_explanation">GPS allows automatic location detection. Manage location permissions in system settings.</string>
+    <string name="gps_permission_required_warning">GPS permission is turned off. Grant location permission to use GPS location.</string>
+    <string name="gps_permission_required_download_warning">GPS permission is required to download map for current GPS location.</string>
     <string name="open_location_permissions">Location Permissions</string>
 
     <string name="internet_permission_title">Network Mode</string>
@@ -67,6 +69,7 @@
 
     <string name="enable_internet_to_search">Enable internet access to search online</string>
     <string name="enable_internet_to_download">Offline Mode is active. Enable internet access to download new map regions.</string>
+    <string name="no_internet_to_download">No internet connection. Connect to internet to download new map regions.</string>
     <string name="offline_map_needed_warning">Internet access is needed to load map tiles for this location.</string>
     <string name="no_internet_warning">No internet connection. Connect to internet or download an offline map.</string>
     <string name="error_no_internet_available">No internet connection. Please try again later.</string>

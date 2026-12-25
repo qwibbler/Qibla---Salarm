@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,7 @@ import com.qwibbler.qibla.data.NominatimClient
 import com.qwibbler.qibla.data.OfflineCitiesRepository
 import com.qwibbler.qibla.data.OfflineMapItem
 import com.qwibbler.qibla.data.OfflineMapState
+import com.qwibbler.qibla.data.QiblaUtils
 import com.qwibbler.qibla.data.RecentLocation
 import com.qwibbler.qibla.data.SearchCityResult
 import com.qwibbler.qibla.ui.components.buttons.QiblaOutlinedButton
@@ -73,6 +75,8 @@ fun DownloadMapDialog(
     currentLatitude: Double?,
     currentLongitude: Double?,
     currentCityName: String?,
+    hasGpsPermission: Boolean = false,
+    locationMode: String = "",
     recentLocations: List<RecentLocation>,
     offlineMaps: List<OfflineMapItem>,
     isInternetEnabled: Boolean = true,
@@ -145,9 +149,88 @@ fun DownloadMapDialog(
 
                 Spacer(modifier = Modifier.height(QiblaSpacing.medium))
 
-                // Current Location Card
-                if (currentLatitude != null && currentLongitude != null) {
-                    val locale = LocalConfiguration.current.locales.get(0)
+                if (!isInternetEnabled) {
+                    QiblaCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = QiblaSpacing.extraSmall,
+                                vertical = 2.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.enable_internet_to_download),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                } else if (!isNetworkConnected) {
+                    QiblaCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = QiblaSpacing.extraSmall,
+                                vertical = 2.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.no_internet_to_download),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                }
+
+                // Current Location Card / GPS Warning Card
+                if ((!hasGpsPermission) && (locationMode == QiblaUtils.LOCATION_MODE_AUTO)) {
+                    QiblaCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = QiblaSpacing.extraSmall,
+                                vertical = 2.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.gps_permission_required_download_warning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(QiblaSpacing.small))
+                } else if (currentLatitude != null && currentLongitude != null) {
+                    val locale = LocalConfiguration.current.locales[0]
+                    val isGpsMode = locationMode == QiblaUtils.LOCATION_MODE_AUTO
+                    val cardTitle = if (isGpsMode) stringResource(R.string.use_current_location) else stringResource(R.string.salarm_current_location)
                     val locationLabel = currentCityName ?: String.format(
                         locale,
                         "%.2f, %.2f",
@@ -171,7 +254,7 @@ fun DownloadMapDialog(
                             )
                             Spacer(modifier = Modifier.width(QiblaSpacing.small))
                             Text(
-                                text = stringResource(R.string.use_current_location),
+                                text = cardTitle,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )

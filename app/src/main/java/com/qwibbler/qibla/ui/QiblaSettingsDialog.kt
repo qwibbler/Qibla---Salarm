@@ -77,6 +77,7 @@ fun QiblaSettingsDialog(
     cityName: String?,
     recentLocations: List<RecentLocation>,
     hasGpsPermission: Boolean,
+    gpsPermissionWarning: Boolean = false,
     isInternetEnabled: Boolean,
     isNetworkConnected: Boolean = true,
     offlineMaps: List<OfflineMapItem>,
@@ -151,12 +152,55 @@ fun QiblaSettingsDialog(
                 Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
                 if (!isInternetEnabled) {
-                    Text(
-                        text = stringResource(R.string.enable_internet_to_download),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(bottom = QiblaSpacing.extraSmall + 2.dp)
-                    )
+                    QiblaCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.padding(bottom = QiblaSpacing.small)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = QiblaSpacing.extraSmall,
+                                vertical = 2.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.enable_internet_to_download),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                } else if (!isNetworkConnected) {
+                    QiblaCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.padding(bottom = QiblaSpacing.small)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(
+                                horizontal = QiblaSpacing.extraSmall,
+                                vertical = 2.dp
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.no_internet_to_download),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
                 }
 
                 if (offlineMaps.isEmpty()) {
@@ -369,7 +413,31 @@ fun QiblaSettingsDialog(
                     )
                 }
 
-            Spacer(modifier = Modifier.height(QiblaSpacing.medium))
+                if (gpsPermissionWarning || !hasGpsPermission) {
+                    Spacer(modifier = Modifier.height(QiblaSpacing.extraSmall))
+                    QiblaCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = QiblaSpacing.extraSmall, vertical = 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.width(QiblaSpacing.small))
+                            Text(
+                                text = stringResource(R.string.gps_permission_required_warning),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(QiblaSpacing.medium))
 
                 QiblaInteractiveCard(
                     onClick = onUseCurrentLocation,

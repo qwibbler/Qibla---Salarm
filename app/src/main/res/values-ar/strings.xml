@@ -56,6 +56,8 @@
     <string name="gps_permission_granted">ممنوح</string>
     <string name="gps_permission_not_granted">غير ممنوح</string>
     <string name="gps_permission_explanation">يسمح GPS بالتحديد التلقائي لموقعك. يمكنك إدارة أذونات الموقع من إعدادات النظام.</string>
+    <string name="gps_permission_required_warning">إذن موقع GPS معطل. يرجى منح إذن الموقع لاستخدام موقع GPS.</string>
+    <string name="gps_permission_required_download_warning">يلزم إذن GPS لتنزيل خريطة الموقع الحالي.</string>
     <string name="open_location_permissions">أذونات الموقع</string>
 
     <string name="internet_permission_title">وضع الشبكة</string>
@@ -67,6 +69,7 @@
 
     <string name="enable_internet_to_search">السماح باستخدام الإنترنت للبحث أونلاين</string>
     <string name="enable_internet_to_download">الإنترنت معطل في الوضع غير المتصل. قم بتمكين الإنترنت لتنزيل الخرائط.</string>
+    <string name="no_internet_to_download">لا يوجد اتصال بالإنترنت. اتصل بالإنترنت لتنزيل الخرائط.</string>
     <string name="offline_map_needed_warning">يلزم الاتصال بالإنترنت لتحميل الخريطة لهذا الموقع.</string>
     <string name="no_internet_warning">لا يوجد اتصال بالإنترنت. اتصل بالإنترنت أو قم بتنزيل خريطة دون اتصال.</string>
     <string name="error_no_internet_available">لا يوجد اتصال بالإنترنت. يرجى المحاولة مرة أخرى لاحقًا.</string>
