@@ -59,7 +59,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
@@ -114,6 +113,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.MapStyleType
+import com.qwibbler.qibla.ui.components.buttons.QiblaOutlinedButton
 import com.qwibbler.qibla.ui.theme.QiblaSpacing
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -1431,9 +1431,12 @@ fun MapTipBanner(
     modifier: Modifier = Modifier
 ) {
     val isWarning = !uiState.isInternetEnabled && !uiState.isOfflineMapAvailable
-    val containerColor = if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
-    val titleColor = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary
-    val subtitleColor = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    val containerColor =
+        if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
+    val titleColor =
+        if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary
+    val subtitleColor =
+        if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
     Card(
         colors = CardDefaults.cardColors(containerColor = containerColor),
@@ -1569,9 +1572,10 @@ fun NoLocationStateView(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        OutlinedButton(onClick = onOpenLocationSettings) {
-            Text(stringResource(R.string.settings))
-        }
+        QiblaOutlinedButton(
+            text = stringResource(R.string.settings),
+            onClick = onOpenLocationSettings,
+        )
     }
 }
 
