@@ -15,25 +15,150 @@ import com.qwibbler.qibla.R
 enum class AccentColor(
     val key: String,
     val primaryRes: Int,
+    val primaryContainerRes: Int,
+    val onPrimaryRes: Int,
+    val onPrimaryContainerRes: Int,
     val secondaryRes: Int,
+    val secondaryContainerRes: Int,
     val tertiaryRes: Int,
     val backgroundRes: Int,
     val surfaceRes: Int
 ) {
-    PURPLE("purple", R.color.purpleColorPrimary, R.color.purpleColorSecondary, R.color.purpleColorTertiary, R.color.purpleColorBackground, R.color.purpleColorSurface),
-    BLUE("blue", R.color.blueColorPrimary, R.color.blueColorSecondary, R.color.blueColorTertiary, R.color.blueColorBackground, R.color.blueColorSurface),
-    BLUE_GRAY("blueGray", R.color.blueGrayColorPrimary, R.color.blueGrayColorSecondary, R.color.blueGrayColorTertiary, R.color.blueGrayColorBackground, R.color.blueGrayColorSurface),
-    BROWN("brown", R.color.brownColorPrimary, R.color.brownColorSecondary, R.color.brownColorTertiary, R.color.brownColorBackground, R.color.brownColorSurface),
-    GREEN("green", R.color.greenColorPrimary, R.color.greenColorSecondary, R.color.greenColorTertiary, R.color.greenColorBackground, R.color.greenColorSurface),
-    INDIGO("indigo", R.color.indigoColorPrimary, R.color.indigoColorSecondary, R.color.indigoColorTertiary, R.color.indigoColorBackground, R.color.indigoColorSurface),
-    ORANGE("orange", R.color.orangeColorPrimary, R.color.orangeColorSecondary, R.color.orangeColorTertiary, R.color.orangeColorBackground, R.color.orangeColorSurface),
-    PINK("pink", R.color.pinkColorPrimary, R.color.pinkColorSecondary, R.color.pinkColorTertiary, R.color.pinkColorBackground, R.color.pinkColorSurface),
-    RED("red", R.color.redColorPrimary, R.color.redColorSecondary, R.color.redColorTertiary, R.color.redColorBackground, R.color.redColorSurface),
-    YELLOW("yellow", R.color.yellowColorPrimary, R.color.yellowColorSecondary, R.color.yellowColorTertiary, R.color.yellowColorBackground, R.color.yellowColorSurface),
-    BLACK("black", R.color.blackColorPrimary, R.color.blackColorSecondary, R.color.blackColorTertiary, R.color.blackColorBackground, R.color.blackColorSurface),
-    TEAL("teal", R.color.greenColorPrimary, R.color.greenColorSecondary, R.color.greenColorTertiary, R.color.greenColorBackground, R.color.greenColorSurface),
-    AMBER("amber", R.color.yellowColorPrimary, R.color.yellowColorSecondary, R.color.yellowColorTertiary, R.color.yellowColorBackground, R.color.yellowColorSurface),
-    ROSE("rose", R.color.pinkColorPrimary, R.color.pinkColorSecondary, R.color.pinkColorTertiary, R.color.pinkColorBackground, R.color.pinkColorSurface)
+    PURPLE(
+        "purple",
+        R.color.purpleColorPrimary,
+        R.color.purplePrimaryContainer,
+        R.color.purpleOnPrimary,
+        R.color.purpleOnPrimaryContainer,
+        R.color.purpleColorSecondary,
+        R.color.purpleSecondaryContainer,
+        R.color.purpleColorTertiary,
+        R.color.purpleColorBackground,
+        R.color.purpleColorSurface
+    ),
+    BLUE(
+        "blue",
+        R.color.blueColorPrimary,
+        R.color.bluePrimaryContainer,
+        R.color.blueOnPrimary,
+        R.color.blueOnPrimaryContainer,
+        R.color.blueColorSecondary,
+        R.color.blueSecondaryContainer,
+        R.color.blueColorTertiary,
+        R.color.blueColorBackground,
+        R.color.blueColorSurface
+    ),
+    BLUE_GRAY(
+        "blueGray",
+        R.color.blueGrayColorPrimary,
+        R.color.blueGrayPrimaryContainer,
+        R.color.blueGrayOnPrimary,
+        R.color.blueGrayOnPrimaryContainer,
+        R.color.blueGrayColorSecondary,
+        R.color.blueGraySecondaryContainer,
+        R.color.blueGrayColorTertiary,
+        R.color.blueGrayColorBackground,
+        R.color.blueGrayColorSurface
+    ),
+    BROWN(
+        "brown",
+        R.color.brownColorPrimary,
+        R.color.brownPrimaryContainer,
+        R.color.brownOnPrimary,
+        R.color.brownOnPrimaryContainer,
+        R.color.brownColorSecondary,
+        R.color.brownSecondaryContainer,
+        R.color.brownColorTertiary,
+        R.color.brownColorBackground,
+        R.color.brownColorSurface
+    ),
+    GREEN(
+        "green",
+        R.color.greenColorPrimary,
+        R.color.greenPrimaryContainer,
+        R.color.greenOnPrimary,
+        R.color.greenOnPrimaryContainer,
+        R.color.greenColorSecondary,
+        R.color.greenSecondaryContainer,
+        R.color.greenColorTertiary,
+        R.color.greenColorBackground,
+        R.color.greenColorSurface
+    ),
+    INDIGO(
+        "indigo",
+        R.color.indigoColorPrimary,
+        R.color.indigoPrimaryContainer,
+        R.color.indigoOnPrimary,
+        R.color.indigoOnPrimaryContainer,
+        R.color.indigoColorSecondary,
+        R.color.indigoSecondaryContainer,
+        R.color.indigoColorTertiary,
+        R.color.indigoColorBackground,
+        R.color.indigoColorSurface
+    ),
+    ORANGE(
+        "orange",
+        R.color.orangeColorPrimary,
+        R.color.orangePrimaryContainer,
+        R.color.orangeOnPrimary,
+        R.color.orangeOnPrimaryContainer,
+        R.color.orangeColorSecondary,
+        R.color.orangeSecondaryContainer,
+        R.color.orangeColorTertiary,
+        R.color.orangeColorBackground,
+        R.color.orangeColorSurface
+    ),
+    PINK(
+        "pink",
+        R.color.pinkColorPrimary,
+        R.color.pinkPrimaryContainer,
+        R.color.pinkOnPrimary,
+        R.color.pinkOnPrimaryContainer,
+        R.color.pinkColorSecondary,
+        R.color.pinkSecondaryContainer,
+        R.color.pinkColorTertiary,
+        R.color.pinkColorBackground,
+        R.color.pinkColorSurface
+    ),
+    RED(
+        "red",
+        R.color.redColorPrimary,
+        R.color.redPrimaryContainer,
+        R.color.redOnPrimary,
+        R.color.redOnPrimaryContainer,
+        R.color.redColorSecondary,
+        R.color.redSecondaryContainer,
+        R.color.redColorTertiary,
+        R.color.redColorBackground,
+        R.color.redColorSurface
+    ),
+    YELLOW(
+        "yellow",
+        R.color.yellowColorPrimary,
+        R.color.yellowPrimaryContainer,
+        R.color.yellowOnPrimary,
+        R.color.yellowOnPrimaryContainer,
+        R.color.yellowColorSecondary,
+        R.color.yellowSecondaryContainer,
+        R.color.yellowColorTertiary,
+        R.color.yellowColorBackground,
+        R.color.yellowColorSurface
+    ),
+    BLACK(
+        "black",
+        R.color.blackColorPrimary,
+        R.color.blackColorSecondary,
+        R.color.blackColorSecondary,
+        R.color.blackColorAccent,
+        R.color.blackColorSecondary,
+        R.color.blackColorTertiary,
+        R.color.blackColorTertiary,
+        R.color.blackColorBackground,
+        R.color.blackColorSurface
+    ),
+    TEAL("teal", R.color.greenColorPrimary, R.color.greenPrimaryContainer, R.color.greenOnPrimary, R.color.greenOnPrimaryContainer, R.color.greenColorSecondary, R.color.greenSecondaryContainer, R.color.greenColorTertiary, R.color.greenColorBackground, R.color.greenColorSurface),
+    AMBER("amber", R.color.yellowColorPrimary, R.color.yellowPrimaryContainer, R.color.yellowOnPrimary, R.color.yellowOnPrimaryContainer, R.color.yellowColorSecondary, R.color.yellowSecondaryContainer, R.color.yellowColorTertiary, R.color.yellowColorBackground, R.color.yellowColorSurface),
+    ROSE("rose", R.color.pinkColorPrimary, R.color.pinkPrimaryContainer, R.color.pinkOnPrimary, R.color.pinkOnPrimaryContainer, R.color.pinkColorSecondary, R.color.pinkSecondaryContainer, R.color.pinkColorTertiary, R.color.pinkColorBackground, R.color.pinkColorSurface)
 }
 
 @Composable
@@ -46,7 +171,11 @@ fun QiblaTheme(
     val accent = AccentColor.entries.find { it.key == accentColorKey } ?: AccentColor.PURPLE
 
     val primary = colorResource(id = accent.primaryRes)
+    val primaryContainer = colorResource(id = accent.primaryContainerRes)
+    val onPrimary = colorResource(id = accent.onPrimaryRes)
+    val onPrimaryContainer = colorResource(id = accent.onPrimaryContainerRes)
     val secondary = colorResource(id = accent.secondaryRes)
+    val secondaryContainer = colorResource(id = accent.secondaryContainerRes)
     val tertiary = colorResource(id = accent.tertiaryRes)
     val background = colorResource(id = accent.backgroundRes)
     val surface = colorResource(id = accent.surfaceRes)
@@ -59,13 +188,16 @@ fun QiblaTheme(
 
         darkTheme -> darkColorScheme(
             primary = primary,
+            primaryContainer = primaryContainer,
+            onPrimary = onPrimary,
+            onPrimaryContainer = onPrimaryContainer,
             secondary = secondary,
+            secondaryContainer = secondaryContainer,
+            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
+            onSecondaryContainer = onPrimaryContainer,
             tertiary = tertiary,
             background = background,
             surface = surface,
-            onPrimary = colorResource(id = R.color.md_theme_onPrimary),
-            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
-            onTertiary = colorResource(id = R.color.md_theme_onTertiary),
             onBackground = colorResource(id = R.color.md_theme_onBackground),
             onSurface = colorResource(id = R.color.md_theme_onSurface),
             surfaceVariant = colorResource(id = R.color.md_theme_surfaceVariant),
@@ -77,13 +209,16 @@ fun QiblaTheme(
         )
         else -> lightColorScheme(
             primary = primary,
+            primaryContainer = primaryContainer,
+            onPrimary = onPrimary,
+            onPrimaryContainer = onPrimaryContainer,
             secondary = secondary,
+            secondaryContainer = secondaryContainer,
+            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
+            onSecondaryContainer = onPrimaryContainer,
             tertiary = tertiary,
             background = background,
             surface = surface,
-            onPrimary = colorResource(id = R.color.md_theme_onPrimary),
-            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
-            onTertiary = colorResource(id = R.color.md_theme_onTertiary),
             onBackground = colorResource(id = R.color.md_theme_onBackground),
             onSurface = colorResource(id = R.color.md_theme_onSurface),
             surfaceVariant = colorResource(id = R.color.md_theme_surfaceVariant),

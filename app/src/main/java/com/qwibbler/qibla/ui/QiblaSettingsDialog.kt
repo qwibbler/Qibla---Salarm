@@ -43,7 +43,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,7 +63,6 @@ import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.OfflineMapItem
 import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.RecentLocation
-import com.qwibbler.qibla.ui.theme.Purple40
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,12 +147,20 @@ fun QiblaSettingsDialog(
                 )
             }
 
-            OutlinedButton(
+            Button(
                 onClick = onOpenDownloadMap,
                 enabled = isInternetEnabled,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             ) {
-                Icon(Icons.Default.Download, contentDescription = null)
+                Icon(
+                    Icons.Default.Download,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(text = stringResource(R.string.download_map))
             }
@@ -395,22 +401,38 @@ fun QiblaSettingsDialog(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedButton(
+            Button(
                 onClick = onOpenSearchCity,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             ) {
-                Icon(Icons.Default.Search, contentDescription = null)
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.select_city))
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedButton(
+            Button(
                 onClick = onOpenManualLocation,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             ) {
-                Icon(Icons.Default.Edit, contentDescription = null)
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.manual_coordinates))
             }
@@ -456,11 +478,19 @@ fun QiblaSettingsDialog(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedButton(
+            Button(
                 onClick = { showThemeDialog = true },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             ) {
-                Icon(Icons.Default.Palette, contentDescription = null)
+                Icon(
+                    Icons.Default.Palette,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 val themeLabel = when (themeMode) {
                     "light" -> stringResource(R.string.theme_light)
@@ -472,11 +502,19 @@ fun QiblaSettingsDialog(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            OutlinedButton(
+            Button(
                 onClick = { showLanguageDialog = true },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             ) {
-                Icon(Icons.Default.Language, contentDescription = null)
+                Icon(
+                    Icons.Default.Language,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
                 Spacer(modifier = Modifier.width(8.dp))
                 val langLabel = when (languageTag) {
                     "en" -> "English"
@@ -501,7 +539,11 @@ fun QiblaSettingsDialog(
 
             // GPS Permission Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                        alpha = 0.35f
+                    )
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -523,7 +565,7 @@ fun QiblaSettingsDialog(
                             )
                         }
                         Surface(
-                            color = if (hasGpsPermission) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                            color = if (hasGpsPermission) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                             shape = MaterialTheme.shapes.extraSmall
                         ) {
                             Row(
@@ -534,7 +576,7 @@ fun QiblaSettingsDialog(
                                     imageVector = if (hasGpsPermission) Icons.Default.CheckCircle else Icons.Default.Warning,
                                     contentDescription = null,
                                     modifier = Modifier.width(14.dp),
-                                    tint = if (hasGpsPermission) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                    tint = if (hasGpsPermission) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
@@ -542,7 +584,7 @@ fun QiblaSettingsDialog(
                                         R.string.gps_permission_not_granted
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (hasGpsPermission) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                    color = if (hasGpsPermission) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
                                 )
                             }
                         }
@@ -557,11 +599,19 @@ fun QiblaSettingsDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    OutlinedButton(
+                    Button(
                         onClick = onOpenLocationPermissions,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     ) {
-                        Icon(Icons.Default.GpsFixed, contentDescription = null)
+                        Icon(
+                            Icons.Default.GpsFixed,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.open_location_permissions))
                     }
@@ -572,7 +622,11 @@ fun QiblaSettingsDialog(
 
             // Internet Permission & Toggle Card
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(
+                        alpha = 0.35f
+                    )
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -594,7 +648,7 @@ fun QiblaSettingsDialog(
                             )
                         }
                         Surface(
-                            color = if (isInternetEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+                            color = if (isInternetEnabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
                             shape = MaterialTheme.shapes.extraSmall
                         ) {
                             Row(
@@ -605,7 +659,7 @@ fun QiblaSettingsDialog(
                                     imageVector = if (isInternetEnabled) Icons.Default.CheckCircle else Icons.Default.Warning,
                                     contentDescription = null,
                                     modifier = Modifier.width(14.dp),
-                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onError
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
@@ -613,7 +667,7 @@ fun QiblaSettingsDialog(
                                         R.string.offline_mode
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onError
                                 )
                             }
                         }
@@ -629,16 +683,24 @@ fun QiblaSettingsDialog(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     if (isInternetEnabled) {
-                        OutlinedButton(
+                        Button(
                             onClick = { onToggleInternet(false) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            )
                         ) {
                             Text(stringResource(R.string.switch_to_offline_mode))
                         }
                     } else {
                         Button(
                             onClick = { onToggleInternet(true) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            )
                         ) {
                             Text(stringResource(R.string.switch_to_online_mode))
                         }
@@ -706,13 +768,22 @@ fun ThemeSettingsDialog(
                         "light" to stringResource(R.string.theme_light),
                         "dark" to stringResource(R.string.theme_dark)
                     ).forEach { (key, label) ->
-                        OutlinedButton(
+                        Button(
                             onClick = { onSelectTheme(key) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = if (themeMode == key) ButtonDefaults.outlinedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ) else ButtonDefaults.outlinedButtonColors()
+                            colors = if (themeMode == key) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                                        alpha = 0.5f
+                                    ),
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
                         ) {
                             Text(label, style = MaterialTheme.typography.bodyMedium)
                         }
