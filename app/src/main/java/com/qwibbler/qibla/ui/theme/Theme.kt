@@ -201,66 +201,80 @@ fun QiblaTheme(
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val accent = AccentColor.entries.find { it.key == accentColorKey } ?: AccentColor.DARK_GREEN
-
-    val primary = colorResource(id = accent.primaryRes)
-    val primaryContainer = colorResource(id = accent.primaryContainerRes)
-    val onPrimary = colorResource(id = accent.onPrimaryRes)
-    val onPrimaryContainer = colorResource(id = accent.onPrimaryContainerRes)
-    val secondary = colorResource(id = accent.secondaryRes)
-    val secondaryContainer = colorResource(id = accent.secondaryContainerRes)
-    val tertiary = colorResource(id = accent.tertiaryRes)
-    val background = colorResource(id = accent.backgroundRes)
-    val surface = colorResource(id = accent.surfaceRes)
-
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
-        darkTheme -> darkColorScheme(
-            primary = primary,
-            primaryContainer = primaryContainer,
-            onPrimary = onPrimary,
-            onPrimaryContainer = onPrimaryContainer,
-            secondary = secondary,
-            secondaryContainer = secondaryContainer,
-            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
-            onSecondaryContainer = onPrimaryContainer,
-            tertiary = tertiary,
-            background = background,
-            surface = surface,
-            onBackground = colorResource(id = R.color.md_theme_onBackground),
-            onSurface = colorResource(id = R.color.md_theme_onSurface),
-            surfaceVariant = colorResource(id = R.color.md_theme_surfaceVariant),
-            onSurfaceVariant = colorResource(id = R.color.md_theme_onSurfaceVariant),
-            error = colorResource(id = R.color.md_theme_error),
-            onError = colorResource(id = R.color.md_theme_onError),
-            errorContainer = colorResource(id = R.color.md_theme_errorContainer),
-            onErrorContainer = colorResource(id = R.color.md_theme_onErrorContainer)
-        )
-        else -> lightColorScheme(
-            primary = primary,
-            primaryContainer = primaryContainer,
-            onPrimary = onPrimary,
-            onPrimaryContainer = onPrimaryContainer,
-            secondary = secondary,
-            secondaryContainer = secondaryContainer,
-            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
-            onSecondaryContainer = onPrimaryContainer,
-            tertiary = tertiary,
-            background = background,
-            surface = surface,
-            onBackground = colorResource(id = R.color.md_theme_onBackground),
-            onSurface = colorResource(id = R.color.md_theme_onSurface),
-            surfaceVariant = colorResource(id = R.color.md_theme_surfaceVariant),
-            onSurfaceVariant = colorResource(id = R.color.md_theme_onSurfaceVariant),
-            error = colorResource(id = R.color.md_theme_error),
-            onError = colorResource(id = R.color.md_theme_onError),
-            errorContainer = colorResource(id = R.color.md_theme_errorContainer),
-            onErrorContainer = colorResource(id = R.color.md_theme_onErrorContainer)
-        )
+        else -> {
+            val accent = AccentColor.entries.find { it.key == accentColorKey } ?: AccentColor.DARK_GREEN
+            val primary = colorResource(id = accent.primaryRes)
+            val primaryContainer = colorResource(id = accent.primaryContainerRes)
+            val onPrimary = colorResource(id = accent.onPrimaryRes)
+            val onPrimaryContainer = colorResource(id = accent.onPrimaryContainerRes)
+            val secondary = colorResource(id = accent.secondaryRes)
+            val secondaryContainer = colorResource(id = accent.secondaryContainerRes)
+            val onSecondary = colorResource(id = R.color.md_theme_onSecondary)
+            val onSecondaryContainer = colorResource(id = R.color.md_theme_onSecondaryContainer)
+            val tertiary = colorResource(id = accent.tertiaryRes)
+            val background = colorResource(id = accent.backgroundRes)
+            val surface = colorResource(id = accent.surfaceRes)
+            val onBackground = colorResource(id = R.color.md_theme_onBackground)
+            val onSurface = colorResource(id = R.color.md_theme_onSurface)
+            val surfaceVariant = colorResource(id = R.color.md_theme_surfaceVariant)
+            val onSurfaceVariant = colorResource(id = R.color.md_theme_onSurfaceVariant)
+            val error = colorResource(id = R.color.md_theme_error)
+            val onError = colorResource(id = R.color.md_theme_onError)
+            val errorContainer = colorResource(id = R.color.md_theme_errorContainer)
+            val onErrorContainer = colorResource(id = R.color.md_theme_onErrorContainer)
+
+            if (darkTheme) {
+                darkColorScheme(
+                    primary = primary,
+                    primaryContainer = primaryContainer,
+                    onPrimary = onPrimary,
+                    onPrimaryContainer = onPrimaryContainer,
+                    secondary = secondary,
+                    secondaryContainer = secondaryContainer,
+                    onSecondary = onSecondary,
+                    onSecondaryContainer = onSecondaryContainer,
+                    tertiary = tertiary,
+                    background = background,
+                    surface = surface,
+                    onBackground = onBackground,
+                    onSurface = onSurface,
+                    surfaceVariant = surfaceVariant,
+                    onSurfaceVariant = onSurfaceVariant,
+                    error = error,
+                    onError = onError,
+                    errorContainer = errorContainer,
+                    onErrorContainer = onErrorContainer
+                )
+            } else {
+                lightColorScheme(
+                    primary = primary,
+                    primaryContainer = primaryContainer,
+                    onPrimary = onPrimary,
+                    onPrimaryContainer = onPrimaryContainer,
+                    secondary = secondary,
+                    secondaryContainer = secondaryContainer,
+                    onSecondary = onSecondary,
+                    onSecondaryContainer = onSecondaryContainer,
+                    tertiary = tertiary,
+                    background = background,
+                    surface = surface,
+                    onBackground = onBackground,
+                    onSurface = onSurface,
+                    surfaceVariant = surfaceVariant,
+                    onSurfaceVariant = onSurfaceVariant,
+                    error = error,
+                    onError = onError,
+                    errorContainer = errorContainer,
+                    onErrorContainer = onErrorContainer
+                )
+            }
+        }
     }
 
     MaterialTheme(
