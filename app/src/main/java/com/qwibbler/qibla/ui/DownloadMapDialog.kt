@@ -103,8 +103,8 @@ fun DownloadMapDialog(
     var hasSearchedOnline by remember { mutableStateOf(false) }
 
     var showManualInput by remember { mutableStateOf(false) }
-    var latText by remember { mutableStateOf("") }
-    var lonText by remember { mutableStateOf("") }
+    var latText by remember(currentLatitude) { mutableStateOf(currentLatitude?.toString() ?: "") }
+    var lonText by remember(currentLongitude) { mutableStateOf(currentLongitude?.toString() ?: "") }
     var coordError by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()

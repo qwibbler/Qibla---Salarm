@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
 fun QiblaSearchTextField(
@@ -39,15 +40,28 @@ fun QiblaCoordinateTextField(
     onValueChange: (String) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    unit: String? = "°",
+    keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
+    val effectiveKeyboardOptions = keyboardOptions.copy(
+        keyboardType = if (keyboardOptions.keyboardType == KeyboardType.Text) KeyboardType.Decimal else keyboardOptions.keyboardType
+    )
+
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { newValue ->
+            val formatted = newValue.replace(',', '.')
+            if (formatted.isEmpty() || formatted.matches(Regex("^-?\\d*\\.?\\d*$"))) {
+                onValueChange(formatted)
+            }
+        },
         label = { Text(label) },
+        suffix = unit?.let { unitText ->
+            { Text(text = unitText) }
+        },
         singleLine = true,
-        keyboardOptions = keyboardOptions,
+        keyboardOptions = effectiveKeyboardOptions,
         keyboardActions = keyboardActions,
         modifier = modifier.fillMaxWidth()
     )

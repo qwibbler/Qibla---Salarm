@@ -36,11 +36,13 @@ import com.qwibbler.qibla.ui.theme.QiblaSpacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualLocationDialog(
+    initialLatitude: Double? = null,
+    initialLongitude: Double? = null,
     onDismissRequest: () -> Unit,
     onSave: (latitude: Double, longitude: Double) -> Unit
 ) {
-    var latText by remember { mutableStateOf("") }
-    var lonText by remember { mutableStateOf("") }
+    var latText by remember(initialLatitude) { mutableStateOf(initialLatitude?.toString() ?: "") }
+    var lonText by remember(initialLongitude) { mutableStateOf(initialLongitude?.toString() ?: "") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     BasicAlertDialog(

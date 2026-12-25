@@ -192,6 +192,8 @@ class MainActivity : AppCompatActivity() {
 
                 if (uiState.showManualLocationDialog) {
                     ManualLocationDialog(
+                        initialLatitude = uiState.latitude,
+                        initialLongitude = uiState.longitude,
                         onDismissRequest = { viewModel.setShowManualLocationDialog(false) },
                         onSave = { lat, lon ->
                             viewModel.setManualLocation(lat, lon, null)
