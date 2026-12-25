@@ -56,6 +56,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -1105,7 +1106,7 @@ fun AdvancedControlsPanel(
         ) {
             // Map Style Switcher (Level 1: Tap to cycle, hold for dialog)
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_map_style)) } },
                 state = rememberTooltipState()
             ) {
@@ -1146,7 +1147,7 @@ fun AdvancedControlsPanel(
             // Return to current location button (Level 1: Upper right when map is panned)
             if (!isMapAtCurrentLocation) {
                 TooltipBox(
-                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                     tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_my_location)) } },
                     state = rememberTooltipState()
                 ) {
@@ -1205,7 +1206,7 @@ fun AdvancedControlsPanel(
         ) {
             // Zoom Out Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_zoom_out)) } },
                 state = rememberTooltipState()
             ) {
@@ -1228,7 +1229,7 @@ fun AdvancedControlsPanel(
 
             // Rotate CCW Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_rotate_ccw)) } },
                 state = rememberTooltipState()
             ) {
@@ -1277,7 +1278,7 @@ fun AdvancedControlsPanel(
 
             // Rotate CW Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_rotate_cw)) } },
                 state = rememberTooltipState()
             ) {
@@ -1299,7 +1300,7 @@ fun AdvancedControlsPanel(
 
             // Zoom In Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_zoom_in)) } },
                 state = rememberTooltipState()
             ) {

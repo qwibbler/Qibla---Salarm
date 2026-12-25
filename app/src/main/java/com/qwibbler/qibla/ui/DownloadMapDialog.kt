@@ -48,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -137,8 +138,9 @@ fun DownloadMapDialog(
 
                 // Current Location Card
                 if (currentLatitude != null && currentLongitude != null) {
+                    val locale = LocalConfiguration.current.locales.get(0)
                     val locationLabel = currentCityName ?: String.format(
-                        Locale.getDefault(),
+                        locale,
                         "%.2f, %.2f",
                         currentLatitude,
                         currentLongitude
@@ -296,11 +298,13 @@ fun DownloadMapDialog(
                         )
                         if (coordError != null) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = coordError!!,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            coordError?.let {
+                                Text(
+                                    text = it,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
@@ -355,7 +359,7 @@ fun DownloadMapDialog(
                                 val nameWithCountry = if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
                                 CityDownloadItemRow(
                                     cityName = city.name,
-                                    subtitle = if (city.country.isNotEmpty()) city.country else null,
+                                    subtitle = city.country.ifEmpty { null },
                                     latitude = city.latitude,
                                     longitude = city.longitude,
                                     offlineMaps = offlineMaps,
@@ -431,7 +435,7 @@ fun DownloadMapDialog(
                             items(onlineResults) { item ->
                                 CityDownloadItemRow(
                                     cityName = item.cityName,
-                                    subtitle = if (item.displayName.isNotEmpty()) item.displayName else null,
+                                    subtitle = item.displayName.ifEmpty { null },
                                     latitude = item.latitude,
                                     longitude = item.longitude,
                                     offlineMaps = offlineMaps,

@@ -58,11 +58,13 @@ fun ManualLocationDialog(
                 )
                 if (errorText != null) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = errorText!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    errorText?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         },

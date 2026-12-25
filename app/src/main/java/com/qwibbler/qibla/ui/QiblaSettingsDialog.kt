@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,6 @@ import com.qwibbler.qibla.data.OfflineMapItem
 import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.RecentLocation
 import com.qwibbler.qibla.ui.theme.Purple40
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,6 +118,7 @@ fun QiblaSettingsDialog(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest
     ) {
+        val locale = LocalConfiguration.current.locales.get(0)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -207,7 +208,7 @@ fun QiblaSettingsDialog(
                                             Text(
                                                 text = "Downloading (${item.progressPercent.toInt()}%) - ${
                                                     String.format(
-                                                        Locale.getDefault(),
+                                                        locale,
                                                         "%.1f MB",
                                                         sizeMb
                                                     )
@@ -222,7 +223,7 @@ fun QiblaSettingsDialog(
                                             Text(
                                                 text = "Paused (${item.progressPercent.toInt()}%) - ${
                                                     String.format(
-                                                        Locale.getDefault(),
+                                                        locale,
                                                         "%.1f MB",
                                                         sizeMb
                                                     )
@@ -237,7 +238,7 @@ fun QiblaSettingsDialog(
                                             Text(
                                                 text = "Tiles: ${item.completedTiles} (${
                                                     String.format(
-                                                        Locale.getDefault(),
+                                                        locale,
                                                         "%.1f MB",
                                                         sizeMb
                                                     )

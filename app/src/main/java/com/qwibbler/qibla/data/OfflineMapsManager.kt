@@ -40,6 +40,7 @@ class OfflineMapsManager(private val context: Context) {
 
     private val itemsMap = ConcurrentHashMap<Long, OfflineMapItem>()
     private val activeObservers = ConcurrentHashMap<Long, OfflineRegion.OfflineRegionObserver>()
+    private val lock = Any()
 
     private var onMapsUpdatedListener: ((List<OfflineMapItem>) -> Unit)? = null
 
@@ -118,7 +119,7 @@ class OfflineMapsManager(private val context: Context) {
                                 )
                             }
 
-                            synchronized(this) {
+                            synchronized(lock) {
                                 remaining--
                                 if (remaining == 0) {
                                     notifyUpdated()
@@ -131,7 +132,7 @@ class OfflineMapsManager(private val context: Context) {
                         }
 
                         override fun onError(error: String?) {
-                            synchronized(this) {
+                            synchronized(lock) {
                                 remaining--
                                 if (remaining == 0) {
                                     notifyUpdated()
@@ -313,23 +314,6 @@ class OfflineMapsManager(private val context: Context) {
 
             override fun onError(error: String) {
                 fetchOfflineRegions()
-            }
-        })
-    }
-
-    fun deleteRegion(region: OfflineRegion, onDeleted: () -> Unit, onError: (String) -> Unit) {
-        activeObservers.remove(region.id)
-        region.setObserver(null)
-        region.setDownloadState(OfflineRegion.STATE_INACTIVE)
-        region.delete(object : OfflineRegion.OfflineRegionDeleteCallback {
-            override fun onDelete() {
-                itemsMap.remove(region.id)
-                notifyUpdated()
-                mainHandler.post { onDeleted() }
-            }
-
-            override fun onError(error: String) {
-                mainHandler.post { onError(error) }
             }
         })
     }
