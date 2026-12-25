@@ -114,6 +114,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.MapStyleType
+import com.qwibbler.qibla.ui.components.banners.QiblaBanner
+import com.qwibbler.qibla.ui.theme.QiblaSpacing
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -792,7 +794,7 @@ fun StatsBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = QiblaSpacing.normal, vertical = QiblaSpacing.medium),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1112,8 +1114,7 @@ fun AdvancedControlsPanel(
             ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
                         .height(38.dp)
                         .clip(MaterialTheme.shapes.medium)
@@ -1385,37 +1386,15 @@ fun MapTipBanner(
     modifier: Modifier = Modifier
 ) {
     val isWarning = !uiState.isInternetEnabled && !uiState.isOfflineMapAvailable
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
-        ),
-        shape = MaterialTheme.shapes.medium,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = if (isWarning)
-                    stringResource(R.string.offline_map_needed_warning)
-                else
-                    stringResource(R.string.qibla_map_tip),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
+    QiblaBanner(
+        title = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
+        subtitle = if (isWarning)
+            stringResource(R.string.offline_map_needed_warning)
+        else
+            stringResource(R.string.qibla_map_tip),
+        isWarning = isWarning,
+        modifier = modifier
+    )
 }
 
 @Composable
