@@ -56,7 +56,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +69,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBar
@@ -114,7 +114,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.MapStyleType
-import com.qwibbler.qibla.ui.components.banners.QiblaBanner
 import com.qwibbler.qibla.ui.theme.QiblaSpacing
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -146,42 +145,47 @@ fun QiblaScreen(
     onSelectMapStyle: (MapStyleType) -> Unit = {},
     onCycleMapStyle: () -> Unit = {}
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        if (!uiState.cityName.isNullOrEmpty()) {
+            if (!isLandscape) {
+                TopAppBar(
+                    title = {
+                        Column {
                             Text(
-                                text = uiState.cityName,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (!uiState.cityName.isNullOrEmpty()) {
+                                Text(
+                                    text = uiState.cityName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onToggleMapMode) {
+                            Icon(
+                                imageVector = if (uiState.isAdvancedMapMode) Icons.Default.CompassCalibration else Icons.Default.Map,
+                                contentDescription = stringResource(if (uiState.isAdvancedMapMode) R.string.qibla_mode_standard else R.string.qibla_mode_advanced),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = onOpenLocationSettings) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.settings),
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
-                },
-                actions = {
-                    IconButton(onClick = onToggleMapMode) {
-                        Icon(
-                            imageVector = if (uiState.isAdvancedMapMode) Icons.Default.CompassCalibration else Icons.Default.Map,
-                            contentDescription = stringResource(if (uiState.isAdvancedMapMode) R.string.qibla_mode_standard else R.string.qibla_mode_advanced),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    IconButton(onClick = onOpenLocationSettings) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -199,6 +203,7 @@ fun QiblaScreen(
                 MainCompassContent(
                     uiState = uiState,
                     onToggleMapMode = onToggleMapMode,
+                    onOpenLocationSettings = onOpenLocationSettings,
                     onReturnToCurrentLocation = onReturnToCurrentLocation,
                     onMapCenterChanged = onMapCenterChanged,
                     onSetMapOrientationOffset = onSetMapOrientationOffset,
@@ -298,6 +303,7 @@ fun Modifier.swipeToSwitchMode(
 fun MainCompassContent(
     uiState: QiblaUiState,
     onToggleMapMode: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
     onReturnToCurrentLocation: () -> Unit,
     onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
     onSetMapOrientationOffset: (Float) -> Unit,
@@ -542,47 +548,52 @@ fun MainCompassContent(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(
-                    targetState = uiState.isAdvancedMapMode,
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(300))
-                            .togetherWith(fadeOut(animationSpec = tween(300)))
-                    },
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1f),
-                    label = "LandscapeCompassTransition"
-                ) { isAdvanced ->
-                    if (isAdvanced) {
-                        CompassMapWidget(
-                            uiState = uiState,
-                            mapView = mapView,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        CompassWidget(
-                            uiState = uiState,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-            }
-
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(start = 16.dp)
+                    .padding(end = 16.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (!uiState.cityName.isNullOrEmpty()) {
+                            Text(
+                                text = uiState.cityName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        IconButton(onClick = onToggleMapMode) {
+                            Icon(
+                                imageVector = if (uiState.isAdvancedMapMode) Icons.Default.CompassCalibration else Icons.Default.Map,
+                                contentDescription = stringResource(if (uiState.isAdvancedMapMode) R.string.qibla_mode_standard else R.string.qibla_mode_advanced),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = onOpenLocationSettings) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.settings),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
                     transitionSpec = {
@@ -610,12 +621,6 @@ fun MainCompassContent(
                         )
                     }
                 }
-
-                Spacer(
-                    modifier = Modifier
-                        .height(16.dp)
-                        .swipeToSwitchMode(onToggle = onToggleMapMode)
-                )
 
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
@@ -647,6 +652,36 @@ fun MainCompassContent(
                         )
                     } else {
                         BottomInfoSection(uiState = uiState)
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = uiState.isAdvancedMapMode,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(300))
+                            .togetherWith(fadeOut(animationSpec = tween(300)))
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    label = "LandscapeCompassTransition"
+                ) { isAdvanced ->
+                    if (isAdvanced) {
+                        CompassMapWidget(
+                            uiState = uiState,
+                            mapView = mapView,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        CompassWidget(
+                            uiState = uiState,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
             }
@@ -1106,7 +1141,9 @@ fun AdvancedControlsPanel(
         ) {
             // Map Style Switcher (Level 1: Tap to cycle, hold for dialog)
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    TooltipAnchorPosition.Above
+                ),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_map_style)) } },
                 state = rememberTooltipState()
             ) {
@@ -1146,7 +1183,9 @@ fun AdvancedControlsPanel(
             // Return to current location button (Level 1: Upper right when map is panned)
             if (!isMapAtCurrentLocation) {
                 TooltipBox(
-                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                        TooltipAnchorPosition.Above
+                    ),
                     tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_my_location)) } },
                     state = rememberTooltipState()
                 ) {
@@ -1205,7 +1244,9 @@ fun AdvancedControlsPanel(
         ) {
             // Zoom Out Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    TooltipAnchorPosition.Above
+                ),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_zoom_out)) } },
                 state = rememberTooltipState()
             ) {
@@ -1228,7 +1269,9 @@ fun AdvancedControlsPanel(
 
             // Rotate CCW Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    TooltipAnchorPosition.Above
+                ),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_rotate_ccw)) } },
                 state = rememberTooltipState()
             ) {
@@ -1277,7 +1320,9 @@ fun AdvancedControlsPanel(
 
             // Rotate CW Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    TooltipAnchorPosition.Above
+                ),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_rotate_cw)) } },
                 state = rememberTooltipState()
             ) {
@@ -1299,7 +1344,9 @@ fun AdvancedControlsPanel(
 
             // Zoom In Button
             TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                    TooltipAnchorPosition.Above
+                ),
                 tooltip = { PlainTooltip { Text(stringResource(R.string.tooltip_zoom_in)) } },
                 state = rememberTooltipState()
             ) {
@@ -1384,15 +1431,41 @@ fun MapTipBanner(
     modifier: Modifier = Modifier
 ) {
     val isWarning = !uiState.isInternetEnabled && !uiState.isOfflineMapAvailable
-    QiblaBanner(
-        title = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
-        subtitle = if (isWarning)
-            stringResource(R.string.offline_map_needed_warning)
-        else
-            stringResource(R.string.qibla_map_tip),
-        isWarning = isWarning,
-        modifier = modifier
-    )
+    val containerColor = if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
+    val titleColor = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary
+    val subtitleColor = if (isWarning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = QiblaSpacing.normal, vertical = QiblaSpacing.medium),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.qibla_bearing_format, uiState.qiblaBearing),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = titleColor
+            )
+            Text(
+                text = if (isWarning)
+                    stringResource(R.string.offline_map_needed_warning)
+                else
+                    stringResource(R.string.qibla_map_tip),
+                style = MaterialTheme.typography.labelMedium,
+                color = subtitleColor,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp)
+            )
+        }
+    }
 }
 
 @Composable
