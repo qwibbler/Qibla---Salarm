@@ -694,7 +694,7 @@ fun MainCompassContent(
 
             Spacer(
                 modifier = Modifier
-                    .height(12.dp)
+                    .height(16.dp)
                     .fillMaxWidth()
                     .swipeToSwitchMode(onToggle = onToggleMapMode)
             )
@@ -726,7 +726,7 @@ fun MainCompassContent(
 
             Spacer(
                 modifier = Modifier
-                    .height(12.dp)
+                    .height(16.dp)
                     .fillMaxWidth()
                     .swipeToSwitchMode(onToggle = onToggleMapMode)
             )
@@ -743,13 +743,11 @@ fun MainCompassContent(
                             )
                         )
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 label = "PortraitFooterTransition"
             ) { isAdvanced ->
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isAdvanced) {
@@ -773,8 +771,8 @@ fun MainCompassContent(
 
             Spacer(
                 modifier = Modifier
+                    .height(24.dp)
                     .fillMaxWidth()
-                    .weight(0.5f)
                     .swipeToSwitchMode(onToggle = onToggleMapMode)
             )
         }
