@@ -34,7 +34,7 @@ data class OfflineMapItem(
     val state: OfflineMapState = OfflineMapState.COMPLETED,
     val progressPercent: Float = 0f,
     val errorMessage: String? = null,
-    val region: OfflineRegion
+    val region: OfflineRegion,
 )
 
 class OfflineMapsManager(private val context: Context) {
@@ -48,6 +48,60 @@ class OfflineMapsManager(private val context: Context) {
 
     private var onMapsUpdatedListener: ((List<OfflineMapItem>) -> Unit)? = null
 
+    private var isPolling = false
+    private val pollRunnable = Runnable {
+        if (isPolling) {
+            pollDownloadingRegions()
+        }
+    }
+
+    private fun startProgressPolling() {
+        if (!isPolling) {
+            isPolling = true
+            mainHandler.removeCallbacks(pollRunnable)
+            mainHandler.post(pollRunnable)
+        }
+    }
+
+    private fun stopProgressPolling() {
+        isPolling = false
+        mainHandler.removeCallbacks(pollRunnable)
+    }
+
+    private fun pollDownloadingRegions() {
+        val downloadingItems = itemsMap.values.filter { it.state == OfflineMapState.DOWNLOADING }
+        if (downloadingItems.isEmpty()) {
+            stopProgressPolling()
+            return
+        }
+
+        for (item in downloadingItems) {
+            try {
+                item.region.getStatus(object : OfflineRegion.OfflineRegionStatusCallback {
+                    override fun onStatus(status: OfflineRegionStatus?) {
+                        status?.let {
+                            updateItemFromStatus(
+                                item.region,
+                                item.name,
+                                item.centerLat,
+                                item.centerLon,
+                                it
+                            )
+                        }
+                    }
+
+                    override fun onError(error: String?) {}
+                })
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
+        if (isPolling) {
+            mainHandler.postDelayed(pollRunnable, 500L)
+        }
+    }
+
     fun setOnMapsUpdatedListener(listener: (List<OfflineMapItem>) -> Unit) {
         this.onMapsUpdatedListener = listener
         val currentList = getSortedItems()
@@ -57,7 +111,7 @@ class OfflineMapsManager(private val context: Context) {
     }
 
     private fun getSortedItems(): List<OfflineMapItem> {
-        return itemsMap.values.toList().sortedByDescending { it.id }
+        return itemsMap.values.sortedByDescending { it.id }
     }
 
     private fun notifyUpdated() {
@@ -65,6 +119,62 @@ class OfflineMapsManager(private val context: Context) {
         mainHandler.post {
             onMapsUpdatedListener?.invoke(list)
         }
+    }
+
+    private fun updateItemFromStatus(
+        region: OfflineRegion,
+        name: String,
+        centerLat: Double?,
+        centerLon: Double?,
+        status: OfflineRegionStatus
+    ): OfflineMapItem {
+        val completed = status.completedResourceCount
+        val required = status.requiredResourceCount
+        val completedSize = status.completedResourceSize
+        val isComplete = status.isComplete
+        val downloadState = status.downloadState
+
+        val mapState = when {
+            isComplete -> OfflineMapState.COMPLETED
+            downloadState == OfflineRegion.STATE_ACTIVE -> OfflineMapState.DOWNLOADING
+            else -> OfflineMapState.PAUSED
+        }
+
+        val progress = if (required > 0) {
+            (completed.toFloat() / required.toFloat()) * 100f
+        } else if (isComplete) 100f else 0f
+
+        val currentItem = itemsMap[region.id]
+        val finalState = if ((currentItem?.state == OfflineMapState.ERROR) && (mapState == OfflineMapState.PAUSED)) {
+            OfflineMapState.ERROR
+        } else {
+            mapState
+        }
+        val errorMessage = if (finalState == OfflineMapState.ERROR) currentItem?.errorMessage else null
+
+        val updatedItem = OfflineMapItem(
+            id = region.id,
+            name = name,
+            centerLat = centerLat,
+            centerLon = centerLon,
+            completedTiles = completed,
+            requiredTiles = required,
+            completedSize = completedSize,
+            state = finalState,
+            progressPercent = progress,
+            errorMessage = errorMessage,
+            region = region
+        )
+
+        itemsMap[region.id] = updatedItem
+        notifyUpdated()
+
+        if (isComplete) {
+            region.setObserver(null)
+            activeObservers.remove(region.id)
+        }
+
+        return updatedItem
     }
 
     fun fetchOfflineRegions(onResult: ((List<OfflineMapItem>) -> Unit)? = null) {
@@ -78,54 +188,38 @@ class OfflineMapsManager(private val context: Context) {
                 }
 
                 var remaining = offlineRegions.size
+                var hasDownloading = false
                 for (region in offlineRegions) {
                     region.getStatus(object : OfflineRegion.OfflineRegionStatusCallback {
                         override fun onStatus(status: OfflineRegionStatus?) {
                             val metadata = parseMetadata(region.metadata)
-                            val completed = status?.completedResourceCount ?: 0
-                            val required = status?.requiredResourceCount ?: 0
-                            val completedSize = status?.completedResourceSize ?: 0L
-                            val isComplete = status?.isComplete ?: true
-                            val downloadState =
-                                status?.downloadState ?: OfflineRegion.STATE_INACTIVE
-
-                            val mapState = when {
-                                isComplete -> OfflineMapState.COMPLETED
-                                downloadState == OfflineRegion.STATE_ACTIVE -> OfflineMapState.DOWNLOADING
-                                else -> OfflineMapState.PAUSED
-                            }
-
-                            val progress = if (required > 0) {
-                                (completed.toFloat() / required.toFloat()) * 100f
-                            } else if (isComplete) 100f else 0f
-
-                            val item = OfflineMapItem(
-                                id = region.id,
-                                name = metadata.name,
-                                centerLat = metadata.lat,
-                                centerLon = metadata.lon,
-                                completedTiles = completed,
-                                requiredTiles = required,
-                                completedSize = completedSize,
-                                state = mapState,
-                                progressPercent = progress,
-                                region = region
-                            )
-
-                            itemsMap[region.id] = item
-
-                            if (!isComplete) {
-                                attachObserverIfNeeded(
+                            if (status != null) {
+                                val item = updateItemFromStatus(
                                     region,
                                     metadata.name,
                                     metadata.lat,
-                                    metadata.lon
+                                    metadata.lon,
+                                    status
                                 )
+                                if (!status.isComplete) {
+                                    attachObserverIfNeeded(
+                                        region,
+                                        metadata.name,
+                                        metadata.lat,
+                                        metadata.lon
+                                    )
+                                }
+                                if (item.state == OfflineMapState.DOWNLOADING) {
+                                    hasDownloading = true
+                                }
                             }
 
                             synchronized(lock) {
                                 remaining--
                                 if (remaining == 0) {
+                                    if (hasDownloading) {
+                                        startProgressPolling()
+                                    }
                                     notifyUpdated()
                                     onResult?.let { callback ->
                                         val currentList = getSortedItems()
@@ -139,6 +233,9 @@ class OfflineMapsManager(private val context: Context) {
                             synchronized(lock) {
                                 remaining--
                                 if (remaining == 0) {
+                                    if (hasDownloading) {
+                                        startProgressPolling()
+                                    }
                                     notifyUpdated()
                                     onResult?.let { callback ->
                                         val currentList = getSortedItems()
@@ -164,43 +261,19 @@ class OfflineMapsManager(private val context: Context) {
         centerLat: Double?,
         centerLon: Double?
     ) {
-        if (activeObservers.containsKey(region.id)) return
+        if (activeObservers.containsKey(region.id)) {
+            val existing = activeObservers[region.id]
+            if (existing != null) {
+                region.setObserver(existing)
+            }
+            return
+        }
 
         val observer = object : OfflineRegion.OfflineRegionObserver {
             override fun onStatusChanged(status: OfflineRegionStatus) {
-                val completed = status.completedResourceCount
-                val required = status.requiredResourceCount
-                val completedSize = status.completedResourceSize
-                val isComplete = status.isComplete
-                val downloadState = status.downloadState
-                val progress =
-                    if (required > 0) (completed.toFloat() / required.toFloat()) * 100f else 0f
-
-                val mapState = when {
-                    isComplete -> OfflineMapState.COMPLETED
-                    downloadState == OfflineRegion.STATE_ACTIVE -> OfflineMapState.DOWNLOADING
-                    else -> OfflineMapState.PAUSED
-                }
-
-                val item = OfflineMapItem(
-                    id = region.id,
-                    name = name,
-                    centerLat = centerLat,
-                    centerLon = centerLon,
-                    completedTiles = completed,
-                    requiredTiles = required,
-                    completedSize = completedSize,
-                    state = mapState,
-                    progressPercent = progress,
-                    region = region
-                )
-
-                itemsMap[region.id] = item
-                notifyUpdated()
-
-                if (isComplete) {
-                    region.setObserver(null)
-                    activeObservers.remove(region.id)
+                val updated = updateItemFromStatus(region, name, centerLat, centerLon, status)
+                if (updated.state == OfflineMapState.DOWNLOADING) {
+                    startProgressPolling()
                 }
             }
 
@@ -315,6 +388,7 @@ class OfflineMapsManager(private val context: Context) {
                     attachObserverIfNeeded(offlineRegion, name, centerLat, centerLon)
                     if (hasNetwork) {
                         offlineRegion.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                        startProgressPolling()
                     } else {
                         offlineRegion.setDownloadState(OfflineRegion.STATE_INACTIVE)
                     }
@@ -344,11 +418,29 @@ class OfflineMapsManager(private val context: Context) {
             notifyUpdated()
             return
         }
+        activeObservers.remove(item.id)
         attachObserverIfNeeded(item.region, item.name, item.centerLat, item.centerLon)
         item.region.setDownloadState(OfflineRegion.STATE_ACTIVE)
         val updated = item.copy(state = OfflineMapState.DOWNLOADING, errorMessage = null)
         itemsMap[item.id] = updated
         notifyUpdated()
+        startProgressPolling()
+
+        item.region.getStatus(object : OfflineRegion.OfflineRegionStatusCallback {
+            override fun onStatus(status: OfflineRegionStatus?) {
+                if (status != null) {
+                    updateItemFromStatus(
+                        item.region,
+                        item.name,
+                        item.centerLat,
+                        item.centerLon,
+                        status
+                    )
+                }
+            }
+
+            override fun onError(error: String?) {}
+        })
     }
 
     fun cancelOrDeleteRegion(item: OfflineMapItem) {
@@ -383,3 +475,4 @@ class OfflineMapsManager(private val context: Context) {
         }
     }
 }
+
