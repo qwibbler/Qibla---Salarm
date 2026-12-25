@@ -2,7 +2,6 @@ package com.qwibbler.qibla.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,15 +15,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,11 +35,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.NominatimClient
 import com.qwibbler.qibla.data.OfflineCitiesRepository
 import com.qwibbler.qibla.data.SearchCityResult
-import androidx.compose.ui.window.DialogProperties
+import com.qwibbler.qibla.ui.components.feedback.QiblaLoadingView
+import com.qwibbler.qibla.ui.components.inputs.QiblaSearchTextField
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +96,7 @@ fun CitySearchDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
+                QiblaSearchTextField(
                     value = query,
                     onValueChange = { newQuery ->
                         query = newQuery
@@ -106,23 +104,13 @@ fun CitySearchDialog(
                         hasSearchedOnline = false
                         offlineResults = repository.searchCities(newQuery)
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.search_city_hint)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true
+                    placeholderText = stringResource(R.string.search_city_hint)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 if (isSearchingOnline) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
+                    QiblaLoadingView()
                 } else {
                     LazyColumn(
                         modifier = Modifier

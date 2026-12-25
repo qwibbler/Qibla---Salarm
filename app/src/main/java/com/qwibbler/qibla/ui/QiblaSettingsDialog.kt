@@ -556,7 +556,7 @@ fun QiblaSettingsDialog(
                             Icon(
                                 Icons.Default.GpsFixed,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -603,16 +603,10 @@ fun QiblaSettingsDialog(
                         onClick = onOpenLocationPermissions,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
+                            containerColor = if (hasGpsPermission) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Icon(
-                            Icons.Default.GpsFixed,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.open_location_permissions))
                     }
                 }
@@ -639,7 +633,7 @@ fun QiblaSettingsDialog(
                             Icon(
                                 Icons.Default.Language,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -659,7 +653,7 @@ fun QiblaSettingsDialog(
                                     imageVector = if (isInternetEnabled) Icons.Default.CheckCircle else Icons.Default.Warning,
                                     contentDescription = null,
                                     modifier = Modifier.width(14.dp),
-                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onError
+                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
@@ -667,7 +661,7 @@ fun QiblaSettingsDialog(
                                         R.string.offline_mode
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onError
+                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
                                 )
                             }
                         }
@@ -698,8 +692,8 @@ fun QiblaSettingsDialog(
                             onClick = { onToggleInternet(true) },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Text(stringResource(R.string.switch_to_online_mode))

@@ -156,9 +156,42 @@ enum class AccentColor(
         R.color.blackColorBackground,
         R.color.blackColorSurface
     ),
-    TEAL("teal", R.color.greenColorPrimary, R.color.greenPrimaryContainer, R.color.greenOnPrimary, R.color.greenOnPrimaryContainer, R.color.greenColorSecondary, R.color.greenSecondaryContainer, R.color.greenColorTertiary, R.color.greenColorBackground, R.color.greenColorSurface),
-    AMBER("amber", R.color.yellowColorPrimary, R.color.yellowPrimaryContainer, R.color.yellowOnPrimary, R.color.yellowOnPrimaryContainer, R.color.yellowColorSecondary, R.color.yellowSecondaryContainer, R.color.yellowColorTertiary, R.color.yellowColorBackground, R.color.yellowColorSurface),
-    ROSE("rose", R.color.pinkColorPrimary, R.color.pinkPrimaryContainer, R.color.pinkOnPrimary, R.color.pinkOnPrimaryContainer, R.color.pinkColorSecondary, R.color.pinkSecondaryContainer, R.color.pinkColorTertiary, R.color.pinkColorBackground, R.color.pinkColorSurface)
+    TEAL(
+        "teal",
+        R.color.greenColorPrimary,
+        R.color.greenPrimaryContainer,
+        R.color.greenOnPrimary,
+        R.color.greenOnPrimaryContainer,
+        R.color.greenColorSecondary,
+        R.color.greenSecondaryContainer,
+        R.color.greenColorTertiary,
+        R.color.greenColorBackground,
+        R.color.greenColorSurface
+    ),
+    AMBER(
+        "amber",
+        R.color.yellowColorPrimary,
+        R.color.yellowPrimaryContainer,
+        R.color.yellowOnPrimary,
+        R.color.yellowOnPrimaryContainer,
+        R.color.yellowColorSecondary,
+        R.color.yellowSecondaryContainer,
+        R.color.yellowColorTertiary,
+        R.color.yellowColorBackground,
+        R.color.yellowColorSurface
+    ),
+    ROSE(
+        "rose",
+        R.color.pinkColorPrimary,
+        R.color.pinkPrimaryContainer,
+        R.color.pinkOnPrimary,
+        R.color.pinkOnPrimaryContainer,
+        R.color.pinkColorSecondary,
+        R.color.pinkSecondaryContainer,
+        R.color.pinkColorTertiary,
+        R.color.pinkColorBackground,
+        R.color.pinkColorSurface
+    )
 }
 
 @Composable

@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.qwibbler.qibla.R
+import com.qwibbler.qibla.ui.components.buttons.QiblaTextButton
+import com.qwibbler.qibla.ui.components.inputs.QiblaCoordinateTextField
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,20 +41,16 @@ fun ManualLocationDialog(
         title = { Text(stringResource(R.string.manual_coordinates)) },
         text = {
             Column {
-                OutlinedTextField(
+                QiblaCoordinateTextField(
                     value = latText,
                     onValueChange = { latText = it },
-                    label = { Text(stringResource(R.string.latitude_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    label = stringResource(R.string.latitude_label)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
+                QiblaCoordinateTextField(
                     value = lonText,
                     onValueChange = { lonText = it },
-                    label = { Text(stringResource(R.string.longitude_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    label = stringResource(R.string.longitude_label)
                 )
                 if (errorText != null) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -69,7 +65,8 @@ fun ManualLocationDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            QiblaTextButton(
+                text = stringResource(R.string.save),
                 onClick = {
                     val lat = latText.toDoubleOrNull()
                     val lon = lonText.toDoubleOrNull()
@@ -79,14 +76,13 @@ fun ManualLocationDialog(
                         errorText = "Please enter valid coordinates (-90 to 90, -180 to 180)"
                     }
                 }
-            ) {
-                Text(stringResource(R.string.save))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(stringResource(R.string.cancel))
-            }
+            QiblaTextButton(
+                text = stringResource(R.string.cancel),
+                onClick = onDismissRequest
+            )
         }
     )
 }

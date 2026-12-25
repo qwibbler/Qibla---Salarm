@@ -1,7 +1,6 @@
 package com.qwibbler.qibla.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -25,19 +23,13 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.NominatimClient
 import com.qwibbler.qibla.data.OfflineCitiesRepository
@@ -60,7 +53,12 @@ import com.qwibbler.qibla.data.OfflineMapItem
 import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.RecentLocation
 import com.qwibbler.qibla.data.SearchCityResult
-import androidx.compose.ui.window.DialogProperties
+import com.qwibbler.qibla.ui.components.buttons.QiblaOutlinedButton
+import com.qwibbler.qibla.ui.components.buttons.QiblaPrimaryButton
+import com.qwibbler.qibla.ui.components.chips.QiblaSuggestionChip
+import com.qwibbler.qibla.ui.components.feedback.QiblaLoadingView
+import com.qwibbler.qibla.ui.components.inputs.QiblaCoordinateTextField
+import com.qwibbler.qibla.ui.components.inputs.QiblaSearchTextField
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
@@ -203,44 +201,45 @@ fun DownloadMapDialog(
                                 recent.latitude,
                                 recent.longitude
                             )
-                            val isActionEnabled = if (matched == null || matched.state == OfflineMapState.PAUSED || matched.state == OfflineMapState.ERROR) isInternetEnabled else true
-                            SuggestionChip(
+                            val isActionEnabled =
+                                if (matched == null || matched.state == OfflineMapState.PAUSED || matched.state == OfflineMapState.ERROR) isInternetEnabled else true
+                            val chipText =
+                                if (matched != null && (matched.state == OfflineMapState.DOWNLOADING || matched.state == OfflineMapState.PAUSED)) {
+                                    "${recent.name} (${matched.progressPercent.toInt()}%)"
+                                } else {
+                                    recent.name
+                                }
+                            val iconVector = when {
+                                matched == null -> Icons.Default.Download
+                                matched.state == OfflineMapState.DOWNLOADING -> Icons.Default.PauseCircle
+                                matched.state == OfflineMapState.PAUSED -> Icons.Default.PlayArrow
+                                matched.state == OfflineMapState.COMPLETED -> Icons.Default.CheckCircle
+                                else -> Icons.Default.Refresh
+                            }
+                            QiblaSuggestionChip(
+                                text = chipText,
                                 onClick = {
                                     if (matched == null) {
                                         if (isInternetEnabled) {
-                                            onDownloadMap(recent.latitude, recent.longitude, recent.name)
+                                            onDownloadMap(
+                                                recent.latitude,
+                                                recent.longitude,
+                                                recent.name
+                                            )
                                         }
                                     } else {
                                         when (matched.state) {
                                             OfflineMapState.DOWNLOADING -> onPauseDownload(matched)
-                                            OfflineMapState.PAUSED, OfflineMapState.ERROR -> if (isInternetEnabled) onResumeDownload(matched)
+                                            OfflineMapState.PAUSED, OfflineMapState.ERROR -> if (isInternetEnabled) onResumeDownload(
+                                                matched
+                                            )
+
                                             OfflineMapState.COMPLETED -> {}
                                         }
                                     }
                                 },
                                 enabled = isActionEnabled,
-                                label = {
-                                    val text = if (matched != null && (matched.state == OfflineMapState.DOWNLOADING || matched.state == OfflineMapState.PAUSED)) {
-                                        "${recent.name} (${matched.progressPercent.toInt()}%)"
-                                    } else {
-                                        recent.name
-                                    }
-                                    Text(text)
-                                },
-                                icon = {
-                                    val iconVector = when {
-                                        matched == null -> Icons.Default.Download
-                                        matched.state == OfflineMapState.DOWNLOADING -> Icons.Default.PauseCircle
-                                        matched.state == OfflineMapState.PAUSED -> Icons.Default.PlayArrow
-                                        matched.state == OfflineMapState.COMPLETED -> Icons.Default.CheckCircle
-                                        else -> Icons.Default.Refresh
-                                    }
-                                    Icon(
-                                        imageVector = iconVector,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
+                                icon = iconVector
                             )
                         }
                     }
@@ -248,7 +247,7 @@ fun DownloadMapDialog(
                 }
 
                 // Search Box
-                OutlinedTextField(
+                QiblaSearchTextField(
                     value = query,
                     onValueChange = { newQuery ->
                         query = newQuery
@@ -256,23 +255,17 @@ fun DownloadMapDialog(
                         hasSearchedOnline = false
                         offlineResults = repository.searchCities(newQuery)
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.search_city_hint)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true
+                    placeholderText = stringResource(R.string.search_city_hint)
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Toggle manual coordinates input
-                OutlinedButton(
+                QiblaOutlinedButton(
+                    text = stringResource(R.string.enter_coordinates),
                     onClick = { showManualInput = !showManualInput },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.Edit, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.enter_coordinates))
-                }
+                    icon = Icons.Default.Edit
+                )
 
                 if (showManualInput) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -281,20 +274,16 @@ fun DownloadMapDialog(
                             .fillMaxWidth()
                             .padding(horizontal = 4.dp)
                     ) {
-                        OutlinedTextField(
+                        QiblaCoordinateTextField(
                             value = latText,
                             onValueChange = { latText = it },
-                            label = { Text(stringResource(R.string.latitude_label)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            label = stringResource(R.string.latitude_label)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
+                        QiblaCoordinateTextField(
                             value = lonText,
                             onValueChange = { lonText = it },
-                            label = { Text(stringResource(R.string.longitude_label)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            label = stringResource(R.string.longitude_label)
                         )
                         if (coordError != null) {
                             Spacer(modifier = Modifier.height(4.dp))
@@ -307,12 +296,14 @@ fun DownloadMapDialog(
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Button(
+                        QiblaPrimaryButton(
+                            text = stringResource(R.string.download_map),
                             onClick = {
                                 val lat = latText.toDoubleOrNull()
                                 val lon = lonText.toDoubleOrNull()
                                 if (lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0) {
-                                    val name = String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
+                                    val name =
+                                        String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
                                     onDownloadMap(lat, lon, name)
                                     coordError = null
                                 } else {
@@ -320,26 +311,15 @@ fun DownloadMapDialog(
                                 }
                             },
                             enabled = isInternetEnabled,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Default.Download, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.download_map))
-                        }
+                            icon = Icons.Default.Download
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 if (isSearchingOnline) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
+                    QiblaLoadingView()
                 } else {
                     LazyColumn(
                         modifier = Modifier
@@ -356,7 +336,8 @@ fun DownloadMapDialog(
                                 )
                             }
                             items(offlineResults) { city ->
-                                val nameWithCountry = if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
+                                val nameWithCountry =
+                                    if (city.country.isNotEmpty()) "${city.name}, ${city.country}" else city.name
                                 CityDownloadItemRow(
                                     cityName = city.name,
                                     subtitle = city.country.ifEmpty { null },
@@ -512,7 +493,9 @@ private fun CityDownloadItemRow(
                     Icon(
                         imageVector = Icons.Default.Download,
                         contentDescription = stringResource(R.string.download_map),
-                        tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                            alpha = 0.38f
+                        )
                     )
                 }
             } else {
@@ -534,6 +517,7 @@ private fun CityDownloadItemRow(
                                 )
                             }
                         }
+
                         OfflineMapState.PAUSED -> {
                             IconButton(
                                 onClick = { onResumeDownload(matchedItem) },
@@ -542,7 +526,9 @@ private fun CityDownloadItemRow(
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = "Resume",
-                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = 0.38f
+                                    )
                                 )
                             }
                             IconButton(onClick = { onCancelDownload(matchedItem) }) {
@@ -553,6 +539,7 @@ private fun CityDownloadItemRow(
                                 )
                             }
                         }
+
                         OfflineMapState.COMPLETED -> {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
@@ -568,6 +555,7 @@ private fun CityDownloadItemRow(
                                 )
                             }
                         }
+
                         OfflineMapState.ERROR -> {
                             IconButton(
                                 onClick = { onResumeDownload(matchedItem) },
@@ -576,7 +564,9 @@ private fun CityDownloadItemRow(
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = "Retry",
-                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = 0.38f
+                                    )
                                 )
                             }
                             IconButton(onClick = { onCancelDownload(matchedItem) }) {
@@ -607,6 +597,7 @@ private fun CityDownloadItemRow(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+
                 OfflineMapState.PAUSED -> {
                     Spacer(modifier = Modifier.height(4.dp))
                     LinearProgressIndicator(
@@ -621,6 +612,7 @@ private fun CityDownloadItemRow(
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }
+
                 OfflineMapState.ERROR -> {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -629,6 +621,7 @@ private fun CityDownloadItemRow(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
+
                 OfflineMapState.COMPLETED -> {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -652,9 +645,10 @@ private fun findMatchingOfflineMap(
         val nameMatch = item.name.equals(name, ignoreCase = true) ||
                 (name.isNotBlank() && item.name.contains(name, ignoreCase = true)) ||
                 (item.name.isNotBlank() && name.contains(item.name, ignoreCase = true))
-        val coordMatch = if (lat != null && lon != null && item.centerLat != null && item.centerLon != null) {
-            abs(item.centerLat - lat) < 0.05 && abs(item.centerLon - lon) < 0.05
-        } else false
+        val coordMatch =
+            if (lat != null && lon != null && item.centerLat != null && item.centerLon != null) {
+                abs(item.centerLat - lat) < 0.05 && abs(item.centerLon - lon) < 0.05
+            } else false
         nameMatch || coordMatch
     }
 }
