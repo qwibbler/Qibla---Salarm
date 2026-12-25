@@ -68,6 +68,9 @@
     <string name="enable_internet_to_search">السماح باستخدام الإنترنت للبحث أونلاين</string>
     <string name="enable_internet_to_download">الإنترنت معطل في الوضع غير المتصل. قم بتمكين الإنترنت لتنزيل الخرائط.</string>
     <string name="offline_map_needed_warning">يلزم الاتصال بالإنترنت لتحميل الخريطة لهذا الموقع.</string>
+    <string name="no_internet_warning">لا يوجد اتصال بالإنترنت. اتصل بالإنترنت أو قم بتنزيل خريطة دون اتصال.</string>
+    <string name="error_no_internet_available">لا يوجد اتصال بالإنترنت. يرجى المحاولة مرة أخرى لاحقًا.</string>
+    <string name="error_download_failed">فشل تنزيل الخريطة. يرجى المحاولة مرة أخرى.</string>
     <string name="enable_internet_action">تمكين الإنترنت</string>
 
     <!-- Map Styles & Controls -->

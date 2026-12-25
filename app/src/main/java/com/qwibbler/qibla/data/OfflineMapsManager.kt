@@ -1,8 +1,11 @@
 package com.qwibbler.qibla.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import com.qwibbler.qibla.R
 import org.json.JSONObject
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.offline.OfflineManager
@@ -10,6 +13,7 @@ import org.maplibre.android.offline.OfflineRegion
 import org.maplibre.android.offline.OfflineRegionError
 import org.maplibre.android.offline.OfflineRegionStatus
 import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 enum class OfflineMapState {
@@ -205,7 +209,7 @@ class OfflineMapsManager(private val context: Context) {
                 if (current != null) {
                     itemsMap[region.id] = current.copy(
                         state = OfflineMapState.ERROR,
-                        errorMessage = error.message
+                        errorMessage = formatErrorMessage(error.message)
                     )
                     notifyUpdated()
                 }
@@ -225,6 +229,36 @@ class OfflineMapsManager(private val context: Context) {
 
         activeObservers[region.id] = observer
         region.setObserver(observer)
+    }
+
+    private fun isNetworkConnected(): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val activeNetwork = cm.activeNetwork ?: return false
+        val capabilities = cm.getNetworkCapabilities(activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun formatErrorMessage(rawError: String?): String {
+        if (!isNetworkConnected()) {
+            return context.getString(R.string.error_no_internet_available)
+        }
+        if (rawError.isNullOrBlank()) {
+            return context.getString(R.string.error_download_failed)
+        }
+        val lower = rawError.lowercase(Locale.ROOT)
+        return if (lower.contains("unable to resolve host") ||
+            lower.contains("unknownhostexception") ||
+            lower.contains("no address associated") ||
+            lower.contains("failed to connect") ||
+            lower.contains("connection refused") ||
+            lower.contains("sockettimeout") ||
+            lower.contains("connectexception") ||
+            lower.contains("network")
+        ) {
+            context.getString(R.string.error_no_internet_available)
+        } else {
+            rawError
+        }
     }
 
     fun downloadMapArea(
@@ -262,6 +296,7 @@ class OfflineMapsManager(private val context: Context) {
             metadata,
             object : OfflineManager.CreateOfflineRegionCallback {
                 override fun onCreate(offlineRegion: OfflineRegion) {
+                    val hasNetwork = isNetworkConnected()
                     val initialItem = OfflineMapItem(
                         id = offlineRegion.id,
                         name = name,
@@ -269,7 +304,8 @@ class OfflineMapsManager(private val context: Context) {
                         centerLon = centerLon,
                         completedTiles = 0,
                         requiredTiles = 0,
-                        state = OfflineMapState.DOWNLOADING,
+                        state = if (hasNetwork) OfflineMapState.DOWNLOADING else OfflineMapState.ERROR,
+                        errorMessage = if (hasNetwork) null else context.getString(R.string.error_no_internet_available),
                         progressPercent = 0f,
                         region = offlineRegion
                     )
@@ -277,7 +313,11 @@ class OfflineMapsManager(private val context: Context) {
                     notifyUpdated()
 
                     attachObserverIfNeeded(offlineRegion, name, centerLat, centerLon)
-                    offlineRegion.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                    if (hasNetwork) {
+                        offlineRegion.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                    } else {
+                        offlineRegion.setDownloadState(OfflineRegion.STATE_INACTIVE)
+                    }
                 }
 
                 override fun onError(error: String) {
@@ -295,9 +335,18 @@ class OfflineMapsManager(private val context: Context) {
     }
 
     fun resumeDownload(item: OfflineMapItem) {
+        if (!isNetworkConnected()) {
+            val updated = item.copy(
+                state = OfflineMapState.ERROR,
+                errorMessage = context.getString(R.string.error_no_internet_available)
+            )
+            itemsMap[item.id] = updated
+            notifyUpdated()
+            return
+        }
         attachObserverIfNeeded(item.region, item.name, item.centerLat, item.centerLon)
         item.region.setDownloadState(OfflineRegion.STATE_ACTIVE)
-        val updated = item.copy(state = OfflineMapState.DOWNLOADING)
+        val updated = item.copy(state = OfflineMapState.DOWNLOADING, errorMessage = null)
         itemsMap[item.id] = updated
         notifyUpdated()
     }

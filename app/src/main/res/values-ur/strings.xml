@@ -68,6 +68,9 @@
     <string name="enable_internet_to_search">آن لائن تلاش کے لیے انٹرنیٹ آن کریں</string>
     <string name="enable_internet_to_download">آف لائن موڈ میں انٹرنیٹ بند ہے۔ نقشے ڈاؤن لوڈ کرنے کے لیے انٹرنیٹ آن کریں۔</string>
     <string name="offline_map_needed_warning">اس مقام کے نقشے کے لیے انٹرنیٹ کنیکشن ضروری ہے۔</string>
+    <string name="no_internet_warning">انٹرنیٹ کنیکشن دستیاب نہیں۔ انٹرنیٹ سے منسلک ہوں یا آف لائن نقشہ ڈاؤن لوڈ کریں۔</string>
+    <string name="error_no_internet_available">انٹرنیٹ کنیکشن دستیاب نہیں۔ براہ کرم بعد میں دوبارہ کوشش کریں۔</string>
+    <string name="error_download_failed">نقشہ ڈاؤن لوڈ کرنے میں ناکامی۔ براہ کرم دوبارہ کوشش کریں۔</string>
     <string name="enable_internet_action">انٹرنیٹ آن کریں</string>
 
     <!-- Map Styles & Controls -->

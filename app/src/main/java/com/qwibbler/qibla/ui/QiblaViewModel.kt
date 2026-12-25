@@ -1,7 +1,11 @@
 package com.qwibbler.qibla.ui
 
 import android.app.Application
+import android.content.Context
 import android.location.Location
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
@@ -54,6 +58,7 @@ data class QiblaUiState(
     val hasGpsPermission: Boolean = false,
     val isGpsEnabled: Boolean = true,
     val isInternetEnabled: Boolean = true,
+    val isNetworkConnected: Boolean = true,
     val isOfflineMapAvailable: Boolean = false,
     val offlineMaps: List<OfflineMapItem> = emptyList(),
     val themeMode: String = "system",
@@ -94,6 +99,7 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             e.printStackTrace()
         }
+        setupNetworkMonitoring()
         testTileProviders()
         _uiState.value = _uiState.value.copy(
             isInternetEnabled = isInternet,
@@ -110,6 +116,37 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
             updateOfflineMapsState(regions)
         }
         loadOfflineMaps()
+    }
+
+    private fun setupNetworkMonitoring() {
+        val cm = getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        if (cm != null) {
+            val isConnected = checkIsNetworkConnected(cm)
+            _uiState.value = _uiState.value.copy(isNetworkConnected = isConnected)
+
+            val networkCallback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    val connected = checkIsNetworkConnected(cm)
+                    _uiState.value = _uiState.value.copy(isNetworkConnected = connected)
+                }
+
+                override fun onLost(network: Network) {
+                    val connected = checkIsNetworkConnected(cm)
+                    _uiState.value = _uiState.value.copy(isNetworkConnected = connected)
+                }
+            }
+            try {
+                cm.registerDefaultNetworkCallback(networkCallback)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun checkIsNetworkConnected(cm: ConnectivityManager): Boolean {
+        val activeNetwork = cm.activeNetwork ?: return false
+        val capabilities = cm.getNetworkCapabilities(activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun testTileProviders() {

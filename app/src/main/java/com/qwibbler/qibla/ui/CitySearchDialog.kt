@@ -49,6 +49,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun CitySearchDialog(
     isInternetEnabled: Boolean = true,
+    isNetworkConnected: Boolean = true,
     languageTag: String = "",
     onDismissRequest: () -> Unit,
     onCitySelected: (latitude: Double, longitude: Double, cityName: String) -> Unit,
@@ -171,20 +172,25 @@ fun CitySearchDialog(
                         }
 
                         if (query.trim().length >= 2) {
+                            val isOnlineAvailable = isInternetEnabled && isNetworkConnected
                             item {
                                 Surface(
                                     onClick = {
                                         if (!isInternetEnabled) {
                                             onToggleInternet(true)
                                         }
-                                        isSearchingOnline = true
-                                        scope.launch {
-                                            onlineResults = NominatimClient.searchCity(query.trim())
-                                            isSearchingOnline = false
+                                        if (isNetworkConnected) {
+                                            isSearchingOnline = true
+                                            scope.launch {
+                                                onlineResults = NominatimClient.searchCity(query.trim())
+                                                isSearchingOnline = false
+                                                hasSearchedOnline = true
+                                            }
+                                        } else {
                                             hasSearchedOnline = true
                                         }
                                     },
-                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+                                    color = if (isOnlineAvailable) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -197,20 +203,21 @@ fun CitySearchDialog(
                                         Icon(
                                             imageVector = Icons.Default.Language,
                                             contentDescription = null,
-                                            tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                            tint = if (isOnlineAvailable) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
+                                        val promptText = when {
+                                            !isNetworkConnected -> stringResource(R.string.error_no_internet_available)
+                                            !isInternetEnabled -> stringResource(R.string.enable_internet_to_search)
+                                            else -> stringResource(
+                                                R.string.search_online_prompt,
+                                                query.trim()
+                                            )
+                                        }
                                         Text(
-                                            text = if (isInternetEnabled) {
-                                                stringResource(
-                                                    R.string.search_online_prompt,
-                                                    query.trim()
-                                                )
-                                            } else {
-                                                stringResource(R.string.enable_internet_to_search)
-                                            },
+                                            text = promptText,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+                                            color = if (isOnlineAvailable) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }

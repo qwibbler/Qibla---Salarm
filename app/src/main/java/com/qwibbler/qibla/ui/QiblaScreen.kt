@@ -1069,7 +1069,8 @@ fun CompassMapWidget(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                if (!uiState.isInternetEnabled && !uiState.isOfflineMapAvailable) {
+                val canLoadOnlineMap = uiState.isInternetEnabled && uiState.isNetworkConnected
+                if (!canLoadOnlineMap && !uiState.isOfflineMapAvailable) {
                     Surface(
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
                         modifier = Modifier.fillMaxSize()
@@ -1086,8 +1087,15 @@ fun CompassMapWidget(
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
+                            val warningText = if (!uiState.isNetworkConnected) {
+                                stringResource(R.string.no_internet_warning)
+                            } else if (!uiState.isInternetEnabled) {
+                                stringResource(R.string.enable_internet_to_download)
+                            } else {
+                                stringResource(R.string.offline_map_needed_warning)
+                            }
                             Text(
-                                text = stringResource(R.string.offline_map_needed_warning),
+                                text = warningText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
@@ -1430,7 +1438,8 @@ fun MapTipBanner(
     uiState: QiblaUiState,
     modifier: Modifier = Modifier
 ) {
-    val isWarning = !uiState.isInternetEnabled && !uiState.isOfflineMapAvailable
+    val canLoadOnlineMap = uiState.isInternetEnabled && uiState.isNetworkConnected
+    val isWarning = !canLoadOnlineMap && !uiState.isOfflineMapAvailable
     val containerColor =
         if (isWarning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
     val titleColor =
@@ -1455,9 +1464,16 @@ fun MapTipBanner(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = titleColor
             )
+            val warningText = if (!uiState.isNetworkConnected) {
+                stringResource(R.string.no_internet_warning)
+            } else if (!uiState.isInternetEnabled) {
+                stringResource(R.string.enable_internet_to_download)
+            } else {
+                stringResource(R.string.offline_map_needed_warning)
+            }
             Text(
                 text = if (isWarning)
-                    stringResource(R.string.offline_map_needed_warning)
+                    warningText
                 else
                     stringResource(R.string.qibla_map_tip),
                 style = MaterialTheme.typography.labelMedium,

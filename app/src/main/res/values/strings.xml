@@ -68,6 +68,9 @@
     <string name="enable_internet_to_search">Enable internet access to search online</string>
     <string name="enable_internet_to_download">Offline Mode is active. Enable internet access to download new map regions.</string>
     <string name="offline_map_needed_warning">Internet access is needed to load map tiles for this location.</string>
+    <string name="no_internet_warning">No internet connection. Connect to internet or download an offline map.</string>
+    <string name="error_no_internet_available">No internet connection. Please try again later.</string>
+    <string name="error_download_failed">Map download failed. Please try again.</string>
     <string name="enable_internet_action">Enable Internet</string>
 
     <!-- Map Styles & Controls -->

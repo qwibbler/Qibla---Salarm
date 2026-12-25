@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
                         recentLocations = uiState.recentLocations,
                         hasGpsPermission = uiState.hasGpsPermission,
                         isInternetEnabled = uiState.isInternetEnabled,
+                        isNetworkConnected = uiState.isNetworkConnected,
                         offlineMaps = uiState.offlineMaps,
                         themeMode = uiState.themeMode,
                         accentColor = uiState.accentColor,
@@ -149,6 +150,7 @@ class MainActivity : AppCompatActivity() {
                         recentLocations = uiState.recentLocations,
                         offlineMaps = uiState.offlineMaps,
                         isInternetEnabled = uiState.isInternetEnabled,
+                        isNetworkConnected = uiState.isNetworkConnected,
                         languageTag = uiState.languageTag,
                         onDismissRequest = { viewModel.setShowDownloadMapDialog(false) },
                         onDownloadMap = { lat, lon, name ->
@@ -172,6 +174,7 @@ class MainActivity : AppCompatActivity() {
                 if (uiState.showCitySearch) {
                     CitySearchDialog(
                         isInternetEnabled = uiState.isInternetEnabled,
+                        isNetworkConnected = uiState.isNetworkConnected,
                         languageTag = uiState.languageTag,
                         onDismissRequest = { viewModel.setShowCitySearch(false) },
                         onCitySelected = { lat, lon, city ->

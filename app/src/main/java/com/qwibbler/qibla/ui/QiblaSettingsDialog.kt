@@ -78,6 +78,7 @@ fun QiblaSettingsDialog(
     recentLocations: List<RecentLocation>,
     hasGpsPermission: Boolean,
     isInternetEnabled: Boolean,
+    isNetworkConnected: Boolean = true,
     offlineMaps: List<OfflineMapItem>,
     themeMode: String,
     accentColor: String,
@@ -268,14 +269,15 @@ fun QiblaSettingsDialog(
                                         }
 
                                         OfflineMapState.PAUSED -> {
+                                            val canDownload = isInternetEnabled && isNetworkConnected
                                             IconButton(
                                                 onClick = { onResumeOfflineMap(item) },
-                                                enabled = isInternetEnabled
+                                                enabled = canDownload
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.PlayArrow,
                                                     contentDescription = "Resume",
-                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                                    tint = if (canDownload) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
                                                         alpha = 0.38f
                                                     )
                                                 )
@@ -300,14 +302,15 @@ fun QiblaSettingsDialog(
                                         }
 
                                         OfflineMapState.ERROR -> {
+                                            val canDownload = isInternetEnabled && isNetworkConnected
                                             IconButton(
                                                 onClick = { onResumeOfflineMap(item) },
-                                                enabled = isInternetEnabled
+                                                enabled = canDownload
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Refresh,
                                                     contentDescription = "Retry",
-                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                                    tint = if (canDownload) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
                                                         alpha = 0.38f
                                                     )
                                                 )
@@ -338,10 +341,11 @@ fun QiblaSettingsDialog(
 
                 Spacer(modifier = Modifier.height(QiblaSpacing.small))
 
+                val canDownloadMap = isInternetEnabled && isNetworkConnected
                 QiblaContainerButton(
                     text = stringResource(R.string.download_map),
                     onClick = onOpenDownloadMap,
-                    enabled = isInternetEnabled,
+                    enabled = canDownloadMap,
                     icon = Icons.Default.Download,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
