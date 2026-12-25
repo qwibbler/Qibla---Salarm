@@ -32,10 +32,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +58,14 @@ import com.qwibbler.qibla.R
 import com.qwibbler.qibla.data.OfflineMapItem
 import com.qwibbler.qibla.data.OfflineMapState
 import com.qwibbler.qibla.data.RecentLocation
+import com.qwibbler.qibla.ui.components.buttons.QiblaContainerButton
+import com.qwibbler.qibla.ui.components.buttons.QiblaPrimaryButton
+import com.qwibbler.qibla.ui.components.buttons.QiblaSecondaryButton
+import com.qwibbler.qibla.ui.components.cards.QiblaCard
+import com.qwibbler.qibla.ui.components.cards.QiblaInfoCard
+import com.qwibbler.qibla.ui.components.cards.QiblaInteractiveCard
+import com.qwibbler.qibla.ui.components.chips.QiblaStatusBadge
+import com.qwibbler.qibla.ui.components.chips.QiblaSuggestionChip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,23 +150,14 @@ fun QiblaSettingsDialog(
                 )
             }
 
-            Button(
+            QiblaContainerButton(
+                text = stringResource(R.string.download_map),
                 onClick = onOpenDownloadMap,
                 enabled = isInternetEnabled,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Icon(
-                    Icons.Default.Download,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.download_map))
-            }
+                icon = Icons.Default.Download,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -176,178 +170,170 @@ fun QiblaSettingsDialog(
                 )
             } else {
                 offlineMaps.forEach { item ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
+                    QiblaCard(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Default.Map,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = item.name,
-                                            style = MaterialTheme.typography.bodyLarge.copy(
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    when (item.state) {
-                                        OfflineMapState.DOWNLOADING -> {
-                                            val sizeMb = item.completedSize / (1024.0 * 1024.0)
-                                            Text(
-                                                text = "Downloading (${item.progressPercent.toInt()}%) - ${
-                                                    String.format(
-                                                        locale,
-                                                        "%.1f MB",
-                                                        sizeMb
-                                                    )
-                                                }",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-
-                                        OfflineMapState.PAUSED -> {
-                                            val sizeMb = item.completedSize / (1024.0 * 1024.0)
-                                            Text(
-                                                text = "Paused (${item.progressPercent.toInt()}%) - ${
-                                                    String.format(
-                                                        locale,
-                                                        "%.1f MB",
-                                                        sizeMb
-                                                    )
-                                                }",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
-
-                                        OfflineMapState.COMPLETED -> {
-                                            val sizeMb = item.completedSize / (1024.0 * 1024.0)
-                                            Text(
-                                                text = "Tiles: ${item.completedTiles} (${
-                                                    String.format(
-                                                        locale,
-                                                        "%.1f MB",
-                                                        sizeMb
-                                                    )
-                                                })",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-
-                                        OfflineMapState.ERROR -> {
-                                            Text(
-                                                text = item.errorMessage ?: "Download error",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                    }
-                                }
-
+                            Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    when (item.state) {
-                                        OfflineMapState.DOWNLOADING -> {
-                                            IconButton(onClick = { onPauseOfflineMap(item) }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PauseCircle,
-                                                    contentDescription = "Pause",
-                                                    tint = MaterialTheme.colorScheme.secondary
+                                    Icon(
+                                        imageVector = Icons.Default.Map,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = item.name,
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                when (item.state) {
+                                    OfflineMapState.DOWNLOADING -> {
+                                        val sizeMb = item.completedSize / (1024.0 * 1024.0)
+                                        Text(
+                                            text = "Downloading (${item.progressPercent.toInt()}%) - ${
+                                                String.format(
+                                                    locale,
+                                                    "%.1f MB",
+                                                    sizeMb
                                                 )
-                                            }
-                                            IconButton(onClick = { onCancelOfflineMap(item) }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Close,
-                                                    contentDescription = "Cancel",
-                                                    tint = MaterialTheme.colorScheme.error
-                                                )
-                                            }
-                                        }
+                                            }",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
 
-                                        OfflineMapState.PAUSED -> {
-                                            IconButton(
-                                                onClick = { onResumeOfflineMap(item) },
-                                                enabled = isInternetEnabled
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PlayArrow,
-                                                    contentDescription = "Resume",
-                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                                        alpha = 0.38f
-                                                    )
+                                    OfflineMapState.PAUSED -> {
+                                        val sizeMb = item.completedSize / (1024.0 * 1024.0)
+                                        Text(
+                                            text = "Paused (${item.progressPercent.toInt()}%) - ${
+                                                String.format(
+                                                    locale,
+                                                    "%.1f MB",
+                                                    sizeMb
                                                 )
-                                            }
-                                            IconButton(onClick = { onCancelOfflineMap(item) }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Close,
-                                                    contentDescription = "Cancel",
-                                                    tint = MaterialTheme.colorScheme.error
-                                                )
-                                            }
-                                        }
+                                            }",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
 
-                                        OfflineMapState.COMPLETED -> {
-                                            IconButton(onClick = { onDeleteOfflineMap(item) }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Delete,
-                                                    contentDescription = stringResource(R.string.delete_offline_map),
-                                                    tint = MaterialTheme.colorScheme.error
+                                    OfflineMapState.COMPLETED -> {
+                                        val sizeMb = item.completedSize / (1024.0 * 1024.0)
+                                        Text(
+                                            text = "Tiles: ${item.completedTiles} (${
+                                                String.format(
+                                                    locale,
+                                                    "%.1f MB",
+                                                    sizeMb
                                                 )
-                                            }
-                                        }
+                                            })",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
 
-                                        OfflineMapState.ERROR -> {
-                                            IconButton(
-                                                onClick = { onResumeOfflineMap(item) },
-                                                enabled = isInternetEnabled
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Refresh,
-                                                    contentDescription = "Retry",
-                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                                                        alpha = 0.38f
-                                                    )
-                                                )
-                                            }
-                                            IconButton(onClick = { onDeleteOfflineMap(item) }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Delete,
-                                                    contentDescription = stringResource(R.string.delete_offline_map),
-                                                    tint = MaterialTheme.colorScheme.error
-                                                )
-                                            }
-                                        }
+                                    OfflineMapState.ERROR -> {
+                                        Text(
+                                            text = item.errorMessage ?: "Download error",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
                                     }
                                 }
                             }
 
-                            if (item.state == OfflineMapState.DOWNLOADING || item.state == OfflineMapState.PAUSED) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                LinearProgressIndicator(
-                                    progress = { (item.progressPercent / 100f).coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = if (item.state == OfflineMapState.PAUSED) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                when (item.state) {
+                                    OfflineMapState.DOWNLOADING -> {
+                                        IconButton(onClick = { onPauseOfflineMap(item) }) {
+                                            Icon(
+                                                imageVector = Icons.Default.PauseCircle,
+                                                contentDescription = "Pause",
+                                                tint = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                        IconButton(onClick = { onCancelOfflineMap(item) }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Cancel",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+
+                                    OfflineMapState.PAUSED -> {
+                                        IconButton(
+                                            onClick = { onResumeOfflineMap(item) },
+                                            enabled = isInternetEnabled
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = "Resume",
+                                                tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                                    alpha = 0.38f
+                                                )
+                                            )
+                                        }
+                                        IconButton(onClick = { onCancelOfflineMap(item) }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Cancel",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+
+                                    OfflineMapState.COMPLETED -> {
+                                        IconButton(onClick = { onDeleteOfflineMap(item) }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = stringResource(R.string.delete_offline_map),
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+
+                                    OfflineMapState.ERROR -> {
+                                        IconButton(
+                                            onClick = { onResumeOfflineMap(item) },
+                                            enabled = isInternetEnabled
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Refresh,
+                                                contentDescription = "Retry",
+                                                tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                                                    alpha = 0.38f
+                                                )
+                                            )
+                                        }
+                                        IconButton(onClick = { onDeleteOfflineMap(item) }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = stringResource(R.string.delete_offline_map),
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
                             }
+                        }
+
+                        if (item.state == OfflineMapState.DOWNLOADING || item.state == OfflineMapState.PAUSED) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            LinearProgressIndicator(
+                                progress = { (item.progressPercent / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = if (item.state == OfflineMapState.PAUSED) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
@@ -375,14 +361,11 @@ fun QiblaSettingsDialog(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Surface(
+            QiblaInteractiveCard(
                 onClick = onUseCurrentLocation,
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxWidth()
+                containerColor = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -401,41 +384,23 @@ fun QiblaSettingsDialog(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
+            QiblaContainerButton(
+                text = stringResource(R.string.select_city),
                 onClick = onOpenSearchCity,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            ) {
-                Icon(
-                    Icons.Default.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.select_city))
-            }
+                icon = Icons.Default.Search,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
+            QiblaContainerButton(
+                text = stringResource(R.string.manual_coordinates),
                 onClick = onOpenManualLocation,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            ) {
-                Icon(
-                    Icons.Default.Edit,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.manual_coordinates))
-            }
+                icon = Icons.Default.Edit,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
 
             if (recentLocations.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -458,9 +423,9 @@ fun QiblaSettingsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(recentLocations) { recent ->
-                        SuggestionChip(
-                            onClick = { onSelectRecentLocation(recent) },
-                            label = { Text(recent.name) }
+                        QiblaSuggestionChip(
+                            text = recent.name,
+                            onClick = { onSelectRecentLocation(recent) }
                         )
                     }
                 }
@@ -478,52 +443,34 @@ fun QiblaSettingsDialog(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
-                onClick = { showThemeDialog = true },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Icon(
-                    Icons.Default.Palette,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                val themeLabel = when (themeMode) {
-                    "light" -> stringResource(R.string.theme_light)
-                    "dark" -> stringResource(R.string.theme_dark)
-                    else -> stringResource(R.string.theme_system)
-                }
-                Text("${stringResource(R.string.theme_section)}: $themeLabel")
+            val themeLabel = when (themeMode) {
+                "light" -> stringResource(R.string.theme_light)
+                "dark" -> stringResource(R.string.theme_dark)
+                else -> stringResource(R.string.theme_system)
             }
+            QiblaContainerButton(
+                text = "${stringResource(R.string.theme_section)}: $themeLabel",
+                onClick = { showThemeDialog = true },
+                icon = Icons.Default.Palette,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
-                onClick = { showLanguageDialog = true },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Icon(
-                    Icons.Default.Language,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                val langLabel = when (languageTag) {
-                    "en" -> "English"
-                    "ar" -> "العربية"
-                    "ur" -> "اردو"
-                    else -> stringResource(R.string.language_system)
-                }
-                Text("${stringResource(R.string.language_section)}: $langLabel")
+            val langLabel = when (languageTag) {
+                "en" -> "English"
+                "ar" -> "العربية"
+                "ur" -> "اردو"
+                else -> stringResource(R.string.language_system)
             }
+            QiblaContainerButton(
+                text = "${stringResource(R.string.language_section)}: $langLabel",
+                onClick = { showLanguageDialog = true },
+                icon = Icons.Default.Language,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
             HorizontalDivider()
@@ -538,167 +485,104 @@ fun QiblaSettingsDialog(
             Spacer(modifier = Modifier.height(8.dp))
 
             // GPS Permission Card
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                        alpha = 0.35f
-                    )
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.GpsFixed,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.gps_permission_title),
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
-                        Surface(
-                            color = if (hasGpsPermission) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                            shape = MaterialTheme.shapes.extraSmall
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (hasGpsPermission) Icons.Default.CheckCircle else Icons.Default.Warning,
-                                    contentDescription = null,
-                                    modifier = Modifier.width(14.dp),
-                                    tint = if (hasGpsPermission) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (hasGpsPermission) stringResource(R.string.gps_permission_granted) else stringResource(
-                                        R.string.gps_permission_not_granted
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (hasGpsPermission) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.gps_permission_explanation),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Button(
-                        onClick = onOpenLocationPermissions,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (hasGpsPermission) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+            QiblaInfoCard(isError = !hasGpsPermission) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.GpsFixed,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                    ) {
-                        Text(stringResource(R.string.open_location_permissions))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.gps_permission_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
                     }
+                    QiblaStatusBadge(
+                        text = if (hasGpsPermission) stringResource(R.string.gps_permission_granted) else stringResource(
+                            R.string.gps_permission_not_granted
+                        ),
+                        icon = if (hasGpsPermission) Icons.Default.CheckCircle else Icons.Default.Warning,
+                        isSuccess = hasGpsPermission
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.gps_permission_explanation),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (hasGpsPermission) {
+                    QiblaSecondaryButton(
+                        text = stringResource(R.string.open_location_permissions),
+                        onClick = onOpenLocationPermissions
+                    )
+                } else {
+                    QiblaPrimaryButton(
+                        text = stringResource(R.string.open_location_permissions),
+                        onClick = onOpenLocationPermissions
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             // Internet Permission & Toggle Card
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(
-                        alpha = 0.35f
-                    )
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.Language,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.internet_permission_title),
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
-                        Surface(
-                            color = if (isInternetEnabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
-                            shape = MaterialTheme.shapes.extraSmall
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = if (isInternetEnabled) Icons.Default.CheckCircle else Icons.Default.Warning,
-                                    contentDescription = null,
-                                    modifier = Modifier.width(14.dp),
-                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = if (isInternetEnabled) stringResource(R.string.online_mode) else stringResource(
-                                        R.string.offline_mode
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
-                                )
-                            }
-                        }
+            QiblaInfoCard(isError = !isInternetEnabled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.internet_permission_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
                     }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.internet_permission_explanation),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    QiblaStatusBadge(
+                        text = if (isInternetEnabled) stringResource(R.string.online_mode) else stringResource(
+                            R.string.offline_mode
+                        ),
+                        icon = if (isInternetEnabled) Icons.Default.CheckCircle else Icons.Default.Warning,
+                        isSuccess = isInternetEnabled
                     )
+                }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.internet_permission_explanation),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-                    if (isInternetEnabled) {
-                        Button(
-                            onClick = { onToggleInternet(false) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
-                            )
-                        ) {
-                            Text(stringResource(R.string.switch_to_offline_mode))
-                        }
-                    } else {
-                        Button(
-                            onClick = { onToggleInternet(true) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Text(stringResource(R.string.switch_to_online_mode))
-                        }
-                    }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (isInternetEnabled) {
+                    QiblaSecondaryButton(
+                        text = stringResource(R.string.switch_to_offline_mode),
+                        onClick = { onToggleInternet(false) }
+                    )
+                } else {
+                    QiblaPrimaryButton(
+                        text = stringResource(R.string.switch_to_online_mode),
+                        onClick = { onToggleInternet(true) }
+                    )
                 }
             }
 
@@ -762,24 +646,21 @@ fun ThemeSettingsDialog(
                         "light" to stringResource(R.string.theme_light),
                         "dark" to stringResource(R.string.theme_dark)
                     ).forEach { (key, label) ->
-                        Button(
-                            onClick = { onSelectTheme(key) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = if (themeMode == key) {
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                                        alpha = 0.5f
-                                    ),
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        ) {
-                            Text(label, style = MaterialTheme.typography.bodyMedium)
+                        val isSelected = themeMode == key
+                        if (isSelected) {
+                            QiblaPrimaryButton(
+                                text = label,
+                                onClick = { onSelectTheme(key) }
+                            )
+                        } else {
+                            QiblaContainerButton(
+                                text = label,
+                                onClick = { onSelectTheme(key) },
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
+                                    alpha = 0.5f
+                                ),
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         }
                     }
                 }
