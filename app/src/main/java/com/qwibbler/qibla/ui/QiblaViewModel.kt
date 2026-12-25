@@ -108,43 +108,6 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun toggleGps(enable: Boolean) {
-        if (enable) {
-            val hasPermission = locationManagerHelper.hasLocationPermission()
-            val currentLat = _uiState.value.latitude
-            val currentLon = _uiState.value.longitude
-            _uiState.value = _uiState.value.copy(
-                locationMode = QiblaUtils.LOCATION_MODE_AUTO,
-                isGpsEnabled = hasPermission
-            )
-            QiblaUtils.saveLocation(
-                getApplication(),
-                currentLat ?: 0.0,
-                currentLon ?: 0.0,
-                _uiState.value.cityName,
-                QiblaUtils.LOCATION_MODE_AUTO
-            )
-            if (hasPermission) {
-                refreshLocationFromGps(force = true)
-            }
-        } else {
-            currentGpsRequestId++
-            val currentLat = _uiState.value.latitude
-            val currentLon = _uiState.value.longitude
-            _uiState.value = _uiState.value.copy(
-                locationMode = QiblaUtils.LOCATION_MODE_MANUAL,
-                isGpsEnabled = false
-            )
-            QiblaUtils.saveLocation(
-                getApplication(),
-                currentLat ?: 0.0,
-                currentLon ?: 0.0,
-                _uiState.value.cityName,
-                QiblaUtils.LOCATION_MODE_MANUAL
-            )
-        }
-    }
-
     fun toggleInternetUsage(enable: Boolean) {
         QiblaUtils.saveUseInternet(getApplication(), enable)
         _uiState.value = _uiState.value.copy(isInternetEnabled = enable)
@@ -408,13 +371,6 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         offlineMapsManager.fetchOfflineRegions { regions ->
             updateOfflineMapsState(regions)
         }
-    }
-
-    fun downloadCurrentLocationMap() {
-        val lat = _uiState.value.latitude ?: 21.422487
-        val lon = _uiState.value.longitude ?: 39.826206
-        val name = _uiState.value.cityName ?: String.format(Locale.US, "Map (%.2f, %.2f)", lat, lon)
-        downloadMapForLocation(lat, lon, name)
     }
 
     fun downloadMapForLocation(lat: Double, lon: Double, name: String) {

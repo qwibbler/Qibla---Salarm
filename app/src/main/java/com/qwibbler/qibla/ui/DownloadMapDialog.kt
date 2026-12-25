@@ -72,11 +72,13 @@ fun DownloadMapDialog(
     currentCityName: String?,
     recentLocations: List<RecentLocation>,
     offlineMaps: List<OfflineMapItem>,
+    isInternetEnabled: Boolean = true,
     onDismissRequest: () -> Unit,
     onDownloadMap: (latitude: Double, longitude: Double, locationName: String) -> Unit,
     onPauseDownload: (OfflineMapItem) -> Unit,
     onResumeDownload: (OfflineMapItem) -> Unit,
-    onCancelDownload: (OfflineMapItem) -> Unit
+    onCancelDownload: (OfflineMapItem) -> Unit,
+    onToggleInternet: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val repository = remember { OfflineCitiesRepository(context) }
@@ -169,6 +171,7 @@ fun DownloadMapDialog(
                                 latitude = currentLatitude,
                                 longitude = currentLongitude,
                                 offlineMaps = offlineMaps,
+                                isInternetEnabled = isInternetEnabled,
                                 onDownloadMap = onDownloadMap,
                                 onPauseDownload = onPauseDownload,
                                 onResumeDownload = onResumeDownload,
@@ -198,18 +201,22 @@ fun DownloadMapDialog(
                                 recent.latitude,
                                 recent.longitude
                             )
+                            val isActionEnabled = if (matched == null || matched.state == OfflineMapState.PAUSED || matched.state == OfflineMapState.ERROR) isInternetEnabled else true
                             SuggestionChip(
                                 onClick = {
                                     if (matched == null) {
-                                        onDownloadMap(recent.latitude, recent.longitude, recent.name)
+                                        if (isInternetEnabled) {
+                                            onDownloadMap(recent.latitude, recent.longitude, recent.name)
+                                        }
                                     } else {
                                         when (matched.state) {
                                             OfflineMapState.DOWNLOADING -> onPauseDownload(matched)
-                                            OfflineMapState.PAUSED, OfflineMapState.ERROR -> onResumeDownload(matched)
+                                            OfflineMapState.PAUSED, OfflineMapState.ERROR -> if (isInternetEnabled) onResumeDownload(matched)
                                             OfflineMapState.COMPLETED -> {}
                                         }
                                     }
                                 },
+                                enabled = isActionEnabled,
                                 label = {
                                     val text = if (matched != null && (matched.state == OfflineMapState.DOWNLOADING || matched.state == OfflineMapState.PAUSED)) {
                                         "${recent.name} (${matched.progressPercent.toInt()}%)"
@@ -308,6 +315,7 @@ fun DownloadMapDialog(
                                     coordError = "Enter valid coordinates (-90 to 90, -180 to 180)"
                                 }
                             },
+                            enabled = isInternetEnabled,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.Download, contentDescription = null)
@@ -351,6 +359,7 @@ fun DownloadMapDialog(
                                     latitude = city.latitude,
                                     longitude = city.longitude,
                                     offlineMaps = offlineMaps,
+                                    isInternetEnabled = isInternetEnabled,
                                     onDownloadMap = { lat, lon, _ ->
                                         onDownloadMap(lat, lon, nameWithCountry)
                                     },
@@ -366,6 +375,9 @@ fun DownloadMapDialog(
                             item {
                                 Surface(
                                     onClick = {
+                                        if (!isInternetEnabled) {
+                                            onToggleInternet(true)
+                                        }
                                         isSearchingOnline = true
                                         scope.launch {
                                             onlineResults = NominatimClient.searchCity(query.trim())
@@ -373,7 +385,7 @@ fun DownloadMapDialog(
                                             hasSearchedOnline = true
                                         }
                                     },
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    color = if (isInternetEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
                                     shape = MaterialTheme.shapes.small,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -386,16 +398,20 @@ fun DownloadMapDialog(
                                         Icon(
                                             imageVector = Icons.Default.Language,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                            tint = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
-                                            text = stringResource(
-                                                R.string.search_online_prompt,
-                                                query.trim()
-                                            ),
+                                            text = if (isInternetEnabled) {
+                                                stringResource(
+                                                    R.string.search_online_prompt,
+                                                    query.trim()
+                                                )
+                                            } else {
+                                                stringResource(R.string.enable_internet_to_search)
+                                            },
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            color = if (isInternetEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
@@ -419,6 +435,7 @@ fun DownloadMapDialog(
                                     latitude = item.latitude,
                                     longitude = item.longitude,
                                     offlineMaps = offlineMaps,
+                                    isInternetEnabled = isInternetEnabled,
                                     onDownloadMap = onDownloadMap,
                                     onPauseDownload = onPauseDownload,
                                     onResumeDownload = onResumeDownload,
@@ -450,6 +467,7 @@ private fun CityDownloadItemRow(
     latitude: Double,
     longitude: Double,
     offlineMaps: List<OfflineMapItem>,
+    isInternetEnabled: Boolean = true,
     onDownloadMap: (lat: Double, lon: Double, name: String) -> Unit,
     onPauseDownload: (OfflineMapItem) -> Unit,
     onResumeDownload: (OfflineMapItem) -> Unit,
@@ -484,12 +502,13 @@ private fun CityDownloadItemRow(
 
             if (matchedItem == null) {
                 IconButton(
-                    onClick = { onDownloadMap(latitude, longitude, cityName) }
+                    onClick = { onDownloadMap(latitude, longitude, cityName) },
+                    enabled = isInternetEnabled
                 ) {
                     Icon(
                         imageVector = Icons.Default.Download,
                         contentDescription = stringResource(R.string.download_map),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
                 }
             } else {
@@ -512,11 +531,14 @@ private fun CityDownloadItemRow(
                             }
                         }
                         OfflineMapState.PAUSED -> {
-                            IconButton(onClick = { onResumeDownload(matchedItem) }) {
+                            IconButton(
+                                onClick = { onResumeDownload(matchedItem) },
+                                enabled = isInternetEnabled
+                            ) {
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = "Resume",
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                 )
                             }
                             IconButton(onClick = { onCancelDownload(matchedItem) }) {
@@ -543,11 +565,14 @@ private fun CityDownloadItemRow(
                             }
                         }
                         OfflineMapState.ERROR -> {
-                            IconButton(onClick = { onResumeDownload(matchedItem) }) {
+                            IconButton(
+                                onClick = { onResumeDownload(matchedItem) },
+                                enabled = isInternetEnabled
+                            ) {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = "Retry",
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                 )
                             }
                             IconButton(onClick = { onCancelDownload(matchedItem) }) {

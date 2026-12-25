@@ -196,8 +196,18 @@ fun QiblaSettingsDialog(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
+            if (!isInternetEnabled) {
+                Text(
+                    text = stringResource(R.string.enable_internet_to_download),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+            }
+
             OutlinedButton(
                 onClick = onOpenDownloadMap,
+                enabled = isInternetEnabled,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
@@ -303,11 +313,14 @@ fun QiblaSettingsDialog(
                                         }
 
                                         OfflineMapState.PAUSED -> {
-                                            IconButton(onClick = { onResumeOfflineMap(item) }) {
+                                            IconButton(
+                                                onClick = { onResumeOfflineMap(item) },
+                                                enabled = isInternetEnabled
+                                            ) {
                                                 Icon(
                                                     imageVector = Icons.Default.PlayArrow,
                                                     contentDescription = "Resume",
-                                                    tint = MaterialTheme.colorScheme.primary
+                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                                 )
                                             }
                                             IconButton(onClick = { onCancelOfflineMap(item) }) {
@@ -330,11 +343,14 @@ fun QiblaSettingsDialog(
                                         }
 
                                         OfflineMapState.ERROR -> {
-                                            IconButton(onClick = { onResumeOfflineMap(item) }) {
+                                            IconButton(
+                                                onClick = { onResumeOfflineMap(item) },
+                                                enabled = isInternetEnabled
+                                            ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Refresh,
                                                     contentDescription = "Retry",
-                                                    tint = MaterialTheme.colorScheme.primary
+                                                    tint = if (isInternetEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                                                 )
                                             }
                                             IconButton(onClick = { onDeleteOfflineMap(item) }) {
