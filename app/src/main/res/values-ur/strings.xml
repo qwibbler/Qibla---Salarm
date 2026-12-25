@@ -102,8 +102,16 @@
     <string name="accent_color_section">ایسنٹ کلر</string>
     <string name="accent_purple">جامنی</string>
     <string name="accent_blue">نیلا</string>
+    <string name="accent_blue_gray">نیلا سرمئی</string>
     <string name="accent_teal">ٹیل</string>
     <string name="accent_green">سبز</string>
+    <string name="accent_brown">भूरा</string>
     <string name="accent_amber">امبر</string>
+    <string name="accent_orange">نارنگی</string>
     <string name="accent_rose">گلابی</string>
+    <string name="accent_pink">گلابی</string>
+    <string name="accent_indigo">انڈیگو</string>
+    <string name="accent_red">سرخ</string>
+    <string name="accent_yellow">پیلا</string>
+    <string name="accent_black">کالا</string>
 </resources>

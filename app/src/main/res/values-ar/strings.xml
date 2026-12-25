@@ -102,8 +102,16 @@
     <string name="accent_color_section">لون التمييز</string>
     <string name="accent_purple">أرجواني</string>
     <string name="accent_blue">أزرق</string>
+    <string name="accent_blue_gray">أزرق رمادي</string>
     <string name="accent_teal">تركواز</string>
     <string name="accent_green">أخضر</string>
+    <string name="accent_brown">بني</string>
     <string name="accent_amber">كهرمان</string>
+    <string name="accent_orange">برتقالي</string>
     <string name="accent_rose">وردي</string>
+    <string name="accent_pink">زهري</string>
+    <string name="accent_indigo">نيلي</string>
+    <string name="accent_red">أحمر</string>
+    <string name="accent_yellow">أصفر</string>
+    <string name="accent_black">أسود</string>
 </resources>

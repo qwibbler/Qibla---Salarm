@@ -8,27 +8,48 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import com.qwibbler.qibla.R
 
-enum class AccentColor(val key: String, val lightPrimary: Color, val darkPrimary: Color) {
-    PURPLE("purple", Purple40, Purple80),
-    BLUE("blue", Color(0xFF0061A4), Color(0xFF94CCFF)),
-    TEAL("teal", Color(0xFF006A6A), Color(0xFF4CD8D8)),
-    GREEN("green", Color(0xFF006E1C), Color(0xFF69FD63)),
-    AMBER("amber", Color(0xFF7A5900), Color(0xFFF7BD40)),
-    ROSE("rose", Color(0xFF9C4146), Color(0xFFFFB3B5))
+enum class AccentColor(
+    val key: String,
+    val primaryRes: Int,
+    val secondaryRes: Int,
+    val tertiaryRes: Int,
+    val backgroundRes: Int,
+    val surfaceRes: Int
+) {
+    PURPLE("purple", R.color.purpleColorPrimary, R.color.purpleColorSecondary, R.color.purpleColorTertiary, R.color.purpleColorBackground, R.color.purpleColorSurface),
+    BLUE("blue", R.color.blueColorPrimary, R.color.blueColorSecondary, R.color.blueColorTertiary, R.color.blueColorBackground, R.color.blueColorSurface),
+    BLUE_GRAY("blueGray", R.color.blueGrayColorPrimary, R.color.blueGrayColorSecondary, R.color.blueGrayColorTertiary, R.color.blueGrayColorBackground, R.color.blueGrayColorSurface),
+    BROWN("brown", R.color.brownColorPrimary, R.color.brownColorSecondary, R.color.brownColorTertiary, R.color.brownColorBackground, R.color.brownColorSurface),
+    GREEN("green", R.color.greenColorPrimary, R.color.greenColorSecondary, R.color.greenColorTertiary, R.color.greenColorBackground, R.color.greenColorSurface),
+    INDIGO("indigo", R.color.indigoColorPrimary, R.color.indigoColorSecondary, R.color.indigoColorTertiary, R.color.indigoColorBackground, R.color.indigoColorSurface),
+    ORANGE("orange", R.color.orangeColorPrimary, R.color.orangeColorSecondary, R.color.orangeColorTertiary, R.color.orangeColorBackground, R.color.orangeColorSurface),
+    PINK("pink", R.color.pinkColorPrimary, R.color.pinkColorSecondary, R.color.pinkColorTertiary, R.color.pinkColorBackground, R.color.pinkColorSurface),
+    RED("red", R.color.redColorPrimary, R.color.redColorSecondary, R.color.redColorTertiary, R.color.redColorBackground, R.color.redColorSurface),
+    YELLOW("yellow", R.color.yellowColorPrimary, R.color.yellowColorSecondary, R.color.yellowColorTertiary, R.color.yellowColorBackground, R.color.yellowColorSurface),
+    BLACK("black", R.color.blackColorPrimary, R.color.blackColorSecondary, R.color.blackColorTertiary, R.color.blackColorBackground, R.color.blackColorSurface),
+    TEAL("teal", R.color.greenColorPrimary, R.color.greenColorSecondary, R.color.greenColorTertiary, R.color.greenColorBackground, R.color.greenColorSurface),
+    AMBER("amber", R.color.yellowColorPrimary, R.color.yellowColorSecondary, R.color.yellowColorTertiary, R.color.yellowColorBackground, R.color.yellowColorSurface),
+    ROSE("rose", R.color.pinkColorPrimary, R.color.pinkColorSecondary, R.color.pinkColorTertiary, R.color.pinkColorBackground, R.color.pinkColorSurface)
 }
 
 @Composable
 fun QiblaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     accentColorKey: String = "purple",
-    // Dynamic color can be enabled if desired, but default to false to honor user's explicit accent selection
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val accent = AccentColor.entries.find { it.key == accentColorKey } ?: AccentColor.PURPLE
+
+    val primary = colorResource(id = accent.primaryRes)
+    val secondary = colorResource(id = accent.secondaryRes)
+    val tertiary = colorResource(id = accent.tertiaryRes)
+    val background = colorResource(id = accent.backgroundRes)
+    val surface = colorResource(id = accent.surfaceRes)
 
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
@@ -37,14 +58,40 @@ fun QiblaTheme(
         }
 
         darkTheme -> darkColorScheme(
-            primary = accent.darkPrimary,
-            secondary = PurpleGrey80,
-            tertiary = Pink80
+            primary = primary,
+            secondary = secondary,
+            tertiary = tertiary,
+            background = background,
+            surface = surface,
+            onPrimary = colorResource(id = R.color.md_theme_onPrimary),
+            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
+            onTertiary = colorResource(id = R.color.md_theme_onTertiary),
+            onBackground = colorResource(id = R.color.md_theme_onBackground),
+            onSurface = colorResource(id = R.color.md_theme_onSurface),
+            surfaceVariant = colorResource(id = R.color.md_theme_surfaceVariant),
+            onSurfaceVariant = colorResource(id = R.color.md_theme_onSurfaceVariant),
+            error = colorResource(id = R.color.md_theme_error),
+            onError = colorResource(id = R.color.md_theme_onError),
+            errorContainer = colorResource(id = R.color.md_theme_errorContainer),
+            onErrorContainer = colorResource(id = R.color.md_theme_onErrorContainer)
         )
         else -> lightColorScheme(
-            primary = accent.lightPrimary,
-            secondary = PurpleGrey40,
-            tertiary = Pink40
+            primary = primary,
+            secondary = secondary,
+            tertiary = tertiary,
+            background = background,
+            surface = surface,
+            onPrimary = colorResource(id = R.color.md_theme_onPrimary),
+            onSecondary = colorResource(id = R.color.md_theme_onSecondary),
+            onTertiary = colorResource(id = R.color.md_theme_onTertiary),
+            onBackground = colorResource(id = R.color.md_theme_onBackground),
+            onSurface = colorResource(id = R.color.md_theme_onSurface),
+            surfaceVariant = colorResource(id = R.color.md_theme_surfaceVariant),
+            onSurfaceVariant = colorResource(id = R.color.md_theme_onSurfaceVariant),
+            error = colorResource(id = R.color.md_theme_error),
+            onError = colorResource(id = R.color.md_theme_onError),
+            errorContainer = colorResource(id = R.color.md_theme_errorContainer),
+            onErrorContainer = colorResource(id = R.color.md_theme_onErrorContainer)
         )
     }
 

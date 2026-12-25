@@ -55,8 +55,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -727,19 +727,27 @@ fun ThemeSettingsDialog(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(
+                LazyRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val accents = listOf(
                         "purple" to R.string.accent_purple,
                         "blue" to R.string.accent_blue,
+                        "blueGray" to R.string.accent_blue_gray,
                         "teal" to R.string.accent_teal,
                         "green" to R.string.accent_green,
+                        "brown" to R.string.accent_brown,
                         "amber" to R.string.accent_amber,
-                        "rose" to R.string.accent_rose
+                        "orange" to R.string.accent_orange,
+                        "rose" to R.string.accent_rose,
+                        "pink" to R.string.accent_pink,
+                        "indigo" to R.string.accent_indigo,
+                        "red" to R.string.accent_red,
+                        "yellow" to R.string.accent_yellow,
+                        "black" to R.string.accent_black
                     )
-                    accents.forEach { (key, labelRes) ->
+                    items(accents) { (key, labelRes) ->
                         val isSelected = accentColor == key
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -748,12 +756,20 @@ fun ThemeSettingsDialog(
                             Surface(
                                 shape = MaterialTheme.shapes.small,
                                 color = when (key) {
-                                    "purple" -> Purple40
-                                    "blue" -> Color(0xFF0061A4)
-                                    "teal" -> Color(0xFF006A6A)
-                                    "green" -> Color(0xFF006E1C)
-                                    "amber" -> Color(0xFF7A5900)
-                                    "rose" -> Color(0xFF9C4146)
+                                    "purple" -> colorResource(R.color.purpleColorPrimary)
+                                    "blue" -> colorResource(R.color.blueColorPrimary)
+                                    "blueGray" -> colorResource(R.color.blueGrayColorPrimary)
+                                    "brown" -> colorResource(R.color.brownColorPrimary)
+                                    "teal" -> colorResource(R.color.greenColorPrimary)
+                                    "green" -> colorResource(R.color.greenColorPrimary)
+                                    "indigo" -> colorResource(R.color.indigoColorPrimary)
+                                    "orange" -> colorResource(R.color.orangeColorPrimary)
+                                    "amber" -> colorResource(R.color.yellowColorPrimary)
+                                    "yellow" -> colorResource(R.color.yellowColorPrimary)
+                                    "rose" -> colorResource(R.color.pinkColorPrimary)
+                                    "pink" -> colorResource(R.color.pinkColorPrimary)
+                                    "red" -> colorResource(R.color.redColorPrimary)
+                                    "black" -> colorResource(R.color.blackColorPrimary)
                                     else -> MaterialTheme.colorScheme.primary
                                 },
                                 modifier = Modifier
