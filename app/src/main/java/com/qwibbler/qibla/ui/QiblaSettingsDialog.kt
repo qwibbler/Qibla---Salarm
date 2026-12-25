@@ -47,7 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,8 +101,8 @@ fun QiblaSettingsDialog(
     onSelectAccent: (String) -> Unit,
     onSelectLanguage: (String) -> Unit
 ) {
-    var showThemeDialog by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showThemeDialog) {
         ThemeSettingsDialog(
@@ -907,7 +907,6 @@ fun LanguageSelectionDialog(
                             text = label,
                             onClick = {
                                 onSelectLanguage(tag)
-                                onDismiss()
                             },
                             icon = Icons.Default.Check
                         )
@@ -916,7 +915,6 @@ fun LanguageSelectionDialog(
                             text = label,
                             onClick = {
                                 onSelectLanguage(tag)
-                                onDismiss()
                             }
                         )
                     }
