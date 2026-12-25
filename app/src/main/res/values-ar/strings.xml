@@ -84,4 +84,26 @@
     <string name="tooltip_rotate_cw">تدوير مع عقارب الساعة (+1°)</string>
     <string name="tooltip_map_style">نوع الخريطة (اضغط للتغيير، اضغط مطولاً للاختيار)</string>
     <string name="tooltip_my_location">العودة إلى الموقع الحالي</string>
+
+    <string name="theme_section">السمة (المظهر)</string>
+    <string name="theme_system">افتراضي النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+
+    <string name="language_section">اللغة</string>
+    <string name="language_system">افتراضي النظام</string>
+    <string name="language_english">الإنجليزية (English)</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_urdu">الأردية (Urdu)</string>
+
+    <string name="appearance_section">المظهر</string>
+    <string name="theme_settings_title">إعدادات المظهر</string>
+    <string name="select_language_title">اختر اللغة</string>
+    <string name="accent_color_section">لون التمييز</string>
+    <string name="accent_purple">أرجواني</string>
+    <string name="accent_blue">أزرق</string>
+    <string name="accent_teal">تركواز</string>
+    <string name="accent_green">أخضر</string>
+    <string name="accent_amber">كهرمان</string>
+    <string name="accent_rose">وردي</string>
 </resources>

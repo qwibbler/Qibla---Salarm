@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.qwibbler.qibla.ui.CitySearchDialog
@@ -47,8 +48,17 @@ class MainActivity : ComponentActivity() {
         requestLocationPermissions()
 
         setContent {
-            QiblaTheme {
-                val uiState by viewModel.uiState.collectAsState()
+            val uiState by viewModel.uiState.collectAsState()
+            val darkTheme = when (uiState.themeMode) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemInDarkTheme()
+            }
+
+            QiblaTheme(
+                darkTheme = darkTheme,
+                accentColorKey = uiState.accentColor
+            ) {
 
                 QiblaScreen(
                     uiState = uiState,
@@ -74,6 +84,9 @@ class MainActivity : ComponentActivity() {
                         hasGpsPermission = uiState.hasGpsPermission,
                         isInternetEnabled = uiState.isInternetEnabled,
                         offlineMaps = uiState.offlineMaps,
+                        themeMode = uiState.themeMode,
+                        accentColor = uiState.accentColor,
+                        languageTag = uiState.languageTag,
                         onDismissRequest = { viewModel.setShowLocationSettings(false) },
                         onUseCurrentLocation = {
                             requestLocationPermissions()
@@ -115,6 +128,15 @@ class MainActivity : ComponentActivity() {
                         },
                         onToggleInternet = { enable ->
                             viewModel.toggleInternetUsage(enable)
+                        },
+                        onSelectTheme = { theme ->
+                            viewModel.setThemeMode(theme)
+                        },
+                        onSelectAccent = { accent ->
+                            viewModel.setAccentColor(accent)
+                        },
+                        onSelectLanguage = { lang ->
+                            viewModel.setLanguage(lang)
                         }
                     )
                 }

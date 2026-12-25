@@ -21,6 +21,9 @@ object QiblaUtils {
     const val KEY_USE_INTERNET = "salah_use_internet"
     const val KEY_MAP_STYLE = "salah_map_style"
     const val KEY_ADVANCED_MAP_MODE = "salah_advanced_map_mode"
+    const val KEY_THEME = "salah_theme"
+    const val KEY_LANGUAGE = "salah_language"
+    const val KEY_ACCENT_COLOR = "salah_accent_color"
 
     const val LOCATION_MODE_AUTO = "auto"
     const val LOCATION_MODE_MANUAL = "manual"
@@ -155,6 +158,42 @@ object QiblaUtils {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit {
             putBoolean(KEY_ADVANCED_MAP_MODE, isAdvanced)
+        }
+    }
+
+    fun getSavedTheme(context: Context): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(KEY_THEME, "system") ?: "system"
+    }
+
+    fun saveTheme(context: Context, theme: String) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit {
+            putString(KEY_THEME, theme)
+        }
+    }
+
+    fun getSavedLanguage(context: Context): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(KEY_LANGUAGE, "") ?: ""
+    }
+
+    fun saveLanguage(context: Context, language: String) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit {
+            putString(KEY_LANGUAGE, language)
+        }
+    }
+
+    fun getSavedAccentColor(context: Context): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(KEY_ACCENT_COLOR, "purple") ?: "purple"
+    }
+
+    fun saveAccentColor(context: Context, accent: String) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit {
+            putString(KEY_ACCENT_COLOR, accent)
         }
     }
 }

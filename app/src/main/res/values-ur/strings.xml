@@ -84,4 +84,26 @@
     <string name="tooltip_rotate_cw">معامل سمت گھمائیں (+1°)</string>
     <string name="tooltip_map_style">نقشہ کا انداز (تبدیل کرنے کے لیے ٹیپ کریں، مینو کے لیے دبائے رکھیں)</string>
     <string name="tooltip_my_location">موجودہ لوکیشن پر واپس جائیں</string>
+
+    <string name="theme_section">تھیم (مظہر)</string>
+    <string name="theme_system">سسٹم ڈیفالٹ</string>
+    <string name="theme_light">لائٹ (روشن)</string>
+    <string name="theme_dark">ڈارک (تاریک)</string>
+
+    <string name="language_section">زبان</string>
+    <string name="language_system">سسٹم ڈیفالٹ</string>
+    <string name="language_english">انگریزی (English)</string>
+    <string name="language_arabic">عربی (Arabic)</string>
+    <string name="language_urdu">اردو</string>
+
+    <string name="appearance_section">ظاہری شکل</string>
+    <string name="theme_settings_title">تھیم کی سیٹنگز</string>
+    <string name="select_language_title">زبان منتخب کریں</string>
+    <string name="accent_color_section">ایسنٹ کلر</string>
+    <string name="accent_purple">جامنی</string>
+    <string name="accent_blue">نیلا</string>
+    <string name="accent_teal">ٹیل</string>
+    <string name="accent_green">سبز</string>
+    <string name="accent_amber">امبر</string>
+    <string name="accent_rose">گلابی</string>
 </resources>

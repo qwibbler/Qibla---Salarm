@@ -84,4 +84,26 @@
     <string name="tooltip_rotate_cw">Rotate CW (+1°)</string>
     <string name="tooltip_map_style">Map Style (Tap to cycle, hold for menu)</string>
     <string name="tooltip_my_location">Return to current location</string>
+
+    <string name="theme_section">Theme</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <string name="language_section">Language</string>
+    <string name="language_system">System Default</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">Arabic</string>
+    <string name="language_urdu">Urdu</string>
+
+    <string name="appearance_section">Appearance</string>
+    <string name="theme_settings_title">Theme Settings</string>
+    <string name="select_language_title">Select Language</string>
+    <string name="accent_color_section">Accent Color</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_rose">Rose</string>
 </resources>

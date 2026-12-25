@@ -26,6 +26,7 @@ data class OfflineMapItem(
     val centerLon: Double? = null,
     val completedTiles: Long = 0,
     val requiredTiles: Long = 0,
+    val completedSize: Long = 0,
     val state: OfflineMapState = OfflineMapState.COMPLETED,
     val progressPercent: Float = 0f,
     val errorMessage: String? = null,
@@ -78,8 +79,10 @@ class OfflineMapsManager(private val context: Context) {
                             val metadata = parseMetadata(region.metadata)
                             val completed = status?.completedResourceCount ?: 0
                             val required = status?.requiredResourceCount ?: 0
+                            val completedSize = status?.completedResourceSize ?: 0L
                             val isComplete = status?.isComplete ?: true
-                            val downloadState = status?.downloadState ?: OfflineRegion.STATE_INACTIVE
+                            val downloadState =
+                                status?.downloadState ?: OfflineRegion.STATE_INACTIVE
 
                             val mapState = when {
                                 isComplete -> OfflineMapState.COMPLETED
@@ -98,6 +101,7 @@ class OfflineMapsManager(private val context: Context) {
                                 centerLon = metadata.lon,
                                 completedTiles = completed,
                                 requiredTiles = required,
+                                completedSize = completedSize,
                                 state = mapState,
                                 progressPercent = progress,
                                 region = region
@@ -106,7 +110,12 @@ class OfflineMapsManager(private val context: Context) {
                             itemsMap[region.id] = item
 
                             if (!isComplete) {
-                                attachObserverIfNeeded(region, metadata.name, metadata.lat, metadata.lon)
+                                attachObserverIfNeeded(
+                                    region,
+                                    metadata.name,
+                                    metadata.lat,
+                                    metadata.lon
+                                )
                             }
 
                             synchronized(this) {
@@ -156,9 +165,11 @@ class OfflineMapsManager(private val context: Context) {
             override fun onStatusChanged(status: OfflineRegionStatus) {
                 val completed = status.completedResourceCount
                 val required = status.requiredResourceCount
+                val completedSize = status.completedResourceSize
                 val isComplete = status.isComplete
                 val downloadState = status.downloadState
-                val progress = if (required > 0) (completed.toFloat() / required.toFloat()) * 100f else 0f
+                val progress =
+                    if (required > 0) (completed.toFloat() / required.toFloat()) * 100f else 0f
 
                 val mapState = when {
                     isComplete -> OfflineMapState.COMPLETED
@@ -173,6 +184,7 @@ class OfflineMapsManager(private val context: Context) {
                     centerLon = centerLon,
                     completedTiles = completed,
                     requiredTiles = required,
+                    completedSize = completedSize,
                     state = mapState,
                     progressPercent = progress,
                     region = region

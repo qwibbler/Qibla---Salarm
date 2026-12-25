@@ -3,6 +3,8 @@ package com.qwibbler.qibla.ui
 import android.app.Application
 import android.location.Location
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.qwibbler.qibla.R
@@ -53,7 +55,10 @@ data class QiblaUiState(
     val isGpsEnabled: Boolean = true,
     val isInternetEnabled: Boolean = true,
     val isOfflineMapAvailable: Boolean = false,
-    val offlineMaps: List<OfflineMapItem> = emptyList()
+    val offlineMaps: List<OfflineMapItem> = emptyList(),
+    val themeMode: String = "system",
+    val accentColor: String = "purple",
+    val languageTag: String = ""
 )
 
 class QiblaViewModel(application: Application) : AndroidViewModel(application) {
@@ -72,6 +77,17 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         val isInternet = QiblaUtils.getUseInternet(application)
         val initialMapStyle = QiblaUtils.getSavedMapStyle(application)
         val initialAdvancedMapMode = QiblaUtils.getSavedAdvancedMapMode(application)
+        val initialTheme = QiblaUtils.getSavedTheme(application)
+        val initialAccent = QiblaUtils.getSavedAccentColor(application)
+        val initialLanguage = QiblaUtils.getSavedLanguage(application)
+
+        val nightMode = when (initialTheme) {
+            "light" -> AppCompatDelegate.MODE_NIGHT_NO
+            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
+        AppCompatDelegate.setDefaultNightMode(nightMode)
+
         try {
             MapLibre.setConnected(isInternet)
             Logger.setVerbosity(Logger.DEBUG)
@@ -82,7 +98,10 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = _uiState.value.copy(
             isInternetEnabled = isInternet,
             selectedMapStyle = initialMapStyle,
-            isAdvancedMapMode = initialAdvancedMapMode
+            isAdvancedMapMode = initialAdvancedMapMode,
+            themeMode = initialTheme,
+            accentColor = initialAccent,
+            languageTag = initialLanguage
         )
         checkPermissionsState()
         loadSavedLocation()
@@ -110,10 +129,17 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
                     val responseCode = connection.responseCode
                     val contentType = connection.contentType
                     val contentLength = connection.contentLength
-                    Log.d("QiblaTileTest", "Provider [$name]: URL=$urlStr -> ResponseCode=$responseCode, ContentType=$contentType, ContentLength=$contentLength")
+                    Log.d(
+                        "QiblaTileTest",
+                        "Provider [$name]: URL=$urlStr -> ResponseCode=$responseCode, ContentType=$contentType, ContentLength=$contentLength"
+                    )
                     connection.disconnect()
                 } catch (e: Exception) {
-                    Log.e("QiblaTileTest", "Provider [$name]: URL=$urlStr -> FAILED with exception", e)
+                    Log.e(
+                        "QiblaTileTest",
+                        "Provider [$name]: URL=$urlStr -> FAILED with exception",
+                        e
+                    )
                 }
             }
         }
@@ -132,13 +158,17 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         setMapStyle(nextStyle)
     }
 
-    private fun isMapAvailableForLocation(lat: Double?, lon: Double?, maps: List<OfflineMapItem>): Boolean {
+    private fun isMapAvailableForLocation(
+        lat: Double?,
+        lon: Double?,
+        maps: List<OfflineMapItem>
+    ): Boolean {
         if (lat == null || lon == null) return false
         return maps.any { item ->
             item.state == OfflineMapState.COMPLETED &&
-            item.centerLat != null && item.centerLon != null &&
-            abs(item.centerLat - lat) < 0.15 &&
-            abs(item.centerLon - lon) < 0.15
+                    item.centerLat != null && item.centerLon != null &&
+                    abs(item.centerLat - lat) < 0.15 &&
+                    abs(item.centerLon - lon) < 0.15
         }
     }
 
@@ -446,6 +476,33 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteOfflineMap(item: OfflineMapItem) {
         offlineMapsManager.cancelOrDeleteRegion(item)
+    }
+
+    fun setThemeMode(theme: String) {
+        QiblaUtils.saveTheme(getApplication(), theme)
+        _uiState.value = _uiState.value.copy(themeMode = theme)
+        val nightMode = when (theme) {
+            "light" -> AppCompatDelegate.MODE_NIGHT_NO
+            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
+        AppCompatDelegate.setDefaultNightMode(nightMode)
+    }
+
+    fun setAccentColor(accent: String) {
+        QiblaUtils.saveAccentColor(getApplication(), accent)
+        _uiState.value = _uiState.value.copy(accentColor = accent)
+    }
+
+    fun setLanguage(lang: String) {
+        QiblaUtils.saveLanguage(getApplication(), lang)
+        _uiState.value = _uiState.value.copy(languageTag = lang)
+        val locales = if (lang.isEmpty()) {
+            LocaleListCompat.getEmptyLocaleList()
+        } else {
+            LocaleListCompat.forLanguageTags(lang)
+        }
+        AppCompatDelegate.setApplicationLocales(locales)
     }
 
     fun setShowLocationSettings(show: Boolean) {

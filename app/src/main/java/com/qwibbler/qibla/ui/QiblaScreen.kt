@@ -65,6 +65,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -149,7 +150,8 @@ fun QiblaScreen(
                     Column {
                         Text(
                             text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
                         )
                         if (!uiState.cityName.isNullOrEmpty()) {
                             Text(
@@ -164,13 +166,15 @@ fun QiblaScreen(
                     IconButton(onClick = onToggleMapMode) {
                         Icon(
                             imageVector = if (uiState.isAdvancedMapMode) Icons.Default.CompassCalibration else Icons.Default.Map,
-                            contentDescription = stringResource(if (uiState.isAdvancedMapMode) R.string.qibla_mode_standard else R.string.qibla_mode_advanced)
+                            contentDescription = stringResource(if (uiState.isAdvancedMapMode) R.string.qibla_mode_standard else R.string.qibla_mode_advanced),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = onOpenLocationSettings) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.settings)
+                            contentDescription = stringResource(R.string.settings),
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -897,8 +901,8 @@ fun BottomInfoSection(
     ) {
         Text(
             text = stringResource(R.string.distance_to_kaaba, uiState.distanceToKaabaKm),
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -1216,6 +1220,7 @@ fun AdvancedControlsPanel(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_map_zoom_out),
                         contentDescription = stringResource(R.string.tooltip_zoom_out),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1237,6 +1242,7 @@ fun AdvancedControlsPanel(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_rotate_ccw),
                         contentDescription = stringResource(R.string.tooltip_rotate_ccw),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1285,6 +1291,7 @@ fun AdvancedControlsPanel(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_rotate_cw),
                         contentDescription = stringResource(R.string.tooltip_rotate_cw),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1307,6 +1314,7 @@ fun AdvancedControlsPanel(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_map_zoom_in),
                         contentDescription = stringResource(R.string.tooltip_zoom_in),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1325,6 +1333,10 @@ fun AdvancedControlsPanel(
                 onSetOrientation(snapped)
             },
             valueRange = -180f..180f,
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = sliderPadding)
