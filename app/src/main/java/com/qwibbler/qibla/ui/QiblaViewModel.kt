@@ -35,6 +35,7 @@ import kotlin.math.abs
 
 data class QiblaUiState(
     val isAdvancedMapMode: Boolean = false,
+    val isFullScreenMapMode: Boolean = false,
     val selectedMapStyle: MapStyleType = MapStyleType.STANDARD,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -64,7 +65,8 @@ data class QiblaUiState(
     val offlineMaps: List<OfflineMapItem> = emptyList(),
     val themeMode: String = "system",
     val accentColor: String = "darkGreen",
-    val languageTag: String = ""
+    val languageTag: String = "",
+    val showCompassLines: Boolean = true
 )
 
 class QiblaViewModel(application: Application) : AndroidViewModel(application) {
@@ -473,8 +475,19 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = _uiState.value.copy(
             isAdvancedMapMode = newMode,
             animatedCompassBgRotation = currentBg + deltaBg,
-            animatedNeedleRotation = currentNeedle + deltaNeedle
+            animatedNeedleRotation = currentNeedle + deltaNeedle,
+            isFullScreenMapMode = if (!newMode) false else _uiState.value.isFullScreenMapMode
         )
+    }
+
+    fun toggleFullScreenMapMode() {
+        val newMode = !_uiState.value.isFullScreenMapMode
+        _uiState.value = _uiState.value.copy(isFullScreenMapMode = newMode)
+    }
+
+    fun toggleCompassLines() {
+        val newMode = !_uiState.value.showCompassLines
+        _uiState.value = _uiState.value.copy(showCompassLines = newMode)
     }
 
     fun clearRecentLocations() {

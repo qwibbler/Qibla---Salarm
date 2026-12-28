@@ -90,6 +90,10 @@
     <string name="tooltip_rotate_cw">معامل سمت گھمائیں (+1°)</string>
     <string name="tooltip_map_style">نقشہ کا انداز (تبدیل کرنے کے لیے ٹیپ کریں، مینو کے لیے دبائے رکھیں)</string>
     <string name="tooltip_my_location">موجودہ لوکیشن پر واپس جائیں</string>
+    <string name="tooltip_fullscreen">فل سکرین نقشہ</string>
+    <string name="tooltip_exit_fullscreen">فل سکرین بند کریں</string>
+    <string name="tooltip_show_compass_lines">کمپاس لائنیں دکھائیں</string>
+    <string name="tooltip_hide_compass_lines">کمپاس لائنیں چھپائیں</string>
 
     <string name="theme_section">تھیم (مظہر)</string>
     <string name="theme_system">سسٹم ڈیفالٹ</string>
