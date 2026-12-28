@@ -79,7 +79,7 @@ object QiblaUtils {
         else if (diff < -180f) diff += 360f
         return diff
     }
-    
+
     fun getSavedCoordinates(context: Context): Pair<Double, Double>? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val latStr = prefs.getString(KEY_LATITUDE, null)

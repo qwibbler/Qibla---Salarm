@@ -65,7 +65,8 @@ data class QiblaUiState(
     val offlineMaps: List<OfflineMapItem> = emptyList(),
     val themeMode: String = "system",
     val accentColor: String = "darkGreen",
-    val languageTag: String = ""
+    val languageTag: String = "",
+    val showCompassLines: Boolean = true
 )
 
 class QiblaViewModel(application: Application) : AndroidViewModel(application) {
@@ -482,6 +483,11 @@ class QiblaViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleFullScreenMapMode() {
         val newMode = !_uiState.value.isFullScreenMapMode
         _uiState.value = _uiState.value.copy(isFullScreenMapMode = newMode)
+    }
+
+    fun toggleCompassLines() {
+        val newMode = !_uiState.value.showCompassLines
+        _uiState.value = _uiState.value.copy(showCompassLines = newMode)
     }
 
     fun clearRecentLocations() {

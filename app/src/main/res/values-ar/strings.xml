@@ -92,6 +92,8 @@
     <string name="tooltip_my_location">العودة إلى الموقع الحالي</string>
     <string name="tooltip_fullscreen">خريطة ملء الشاشة</string>
     <string name="tooltip_exit_fullscreen">إنهاء ملء الشاشة</string>
+    <string name="tooltip_show_compass_lines">إظهار خطوط البوصلة</string>
+    <string name="tooltip_hide_compass_lines">إخفاء خطوط البوصلة</string>
 
     <string name="theme_section">السمة (المظهر)</string>
     <string name="theme_system">افتراضي النظام</string>

@@ -47,6 +47,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CompassCalibration
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Layers
@@ -150,6 +151,7 @@ fun QiblaScreen(
     uiState: QiblaUiState,
     onToggleMapMode: () -> Unit,
     onToggleFullScreen: () -> Unit = {},
+    onToggleCompassLines: () -> Unit = {},
     onOpenLocationSettings: () -> Unit,
     onReturnToCurrentLocation: () -> Unit,
     onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
@@ -217,6 +219,7 @@ fun QiblaScreen(
                     uiState = uiState,
                     onToggleMapMode = onToggleMapMode,
                     onToggleFullScreen = onToggleFullScreen,
+                    onToggleCompassLines = onToggleCompassLines,
                     onOpenLocationSettings = onOpenLocationSettings,
                     onReturnToCurrentLocation = onReturnToCurrentLocation,
                     onMapCenterChanged = onMapCenterChanged,
@@ -318,6 +321,7 @@ fun MainCompassContent(
     uiState: QiblaUiState,
     onToggleMapMode: () -> Unit,
     onToggleFullScreen: () -> Unit = {},
+    onToggleCompassLines: () -> Unit = {},
     onOpenLocationSettings: () -> Unit,
     onReturnToCurrentLocation: () -> Unit,
     onMapCenterChanged: (latitude: Double, longitude: Double) -> Unit,
@@ -678,7 +682,8 @@ fun MainCompassContent(
                                 longitude = uiState.longitude,
                                 onReturnToCurrentLocation = onReturnToCurrentLocation,
                                 uiState = uiState,
-                                onToggleFullScreen = onToggleFullScreen
+                                onToggleFullScreen = onToggleFullScreen,
+                                onToggleCompassLines = onToggleCompassLines
                             )
                         } else {
                             BottomInfoSection(uiState = uiState)
@@ -832,7 +837,8 @@ fun MainCompassContent(
                                 longitude = uiState.longitude,
                                 onReturnToCurrentLocation = onReturnToCurrentLocation,
                                 uiState = uiState,
-                                onToggleFullScreen = onToggleFullScreen
+                                onToggleFullScreen = onToggleFullScreen,
+                                onToggleCompassLines = onToggleCompassLines
                             )
                         } else {
                             BottomInfoSection(uiState = uiState)
@@ -1080,6 +1086,12 @@ fun CompassMapWidget(
         label = "FullscreenProgress"
     )
 
+    val compassLinesProgress by animateFloatAsState(
+        targetValue = if (uiState.showCompassLines) 1f else 0f,
+        animationSpec = tween(durationMillis = 600),
+        label = "CompassLinesProgress"
+    )
+
     val mapSizeFraction = 0.6f + 0.4f * fullscreenProgress
     val cornerPercent = ((1f - fullscreenProgress) * 50f).toInt().coerceIn(0, 50)
     val cardShape = RoundedCornerShape(percent = cornerPercent)
@@ -1156,7 +1168,9 @@ fun CompassMapWidget(
                 QiblaGridOverlayCanvas(
                     modifier = Modifier.fillMaxSize(),
                     isFullScreen = uiState.isFullScreenMapMode,
-                    rotationAngle = animatedBgRotation
+                    rotationAngle = animatedBgRotation,
+                    fullscreenProgress = fullscreenProgress,
+                    compassLinesProgress = compassLinesProgress
                 )
 
                 val canLoadOnlineMap = uiState.isInternetEnabled && uiState.isNetworkConnected
@@ -1274,7 +1288,7 @@ fun CompassMapWidget(
                     val pt3 = transform(p3xCurr, p3yCurr)
 
                     val lineStart = Offset(cx, cy)
-                    val lineStrokeWidth = 1.25.dp.toPx()
+                    val lineStrokeWidth = 1.5.dp.toPx()
                     val lineColor = Color.Black.copy(alpha = 0.75f)
 
                     drawLine(
@@ -1342,7 +1356,8 @@ fun AdvancedControlsPanel(
     longitude: Double? = null,
     onReturnToCurrentLocation: () -> Unit = {},
     uiState: QiblaUiState = QiblaUiState(),
-    onToggleFullScreen: () -> Unit = {}
+    onToggleFullScreen: () -> Unit = {},
+    onToggleCompassLines: () -> Unit = {}
 ) {
     var textValue by remember(orientationAngle) {
         mutableStateOf(
@@ -1438,6 +1453,38 @@ fun AdvancedControlsPanel(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
+                        }
+                    }
+                }
+
+                // Compass Lines Toggle Button (Visible in Full Screen Mode only)
+                if (uiState.isFullScreenMapMode) {
+                    TooltipBox(
+                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                            TooltipAnchorPosition.Above
+                        ),
+                        tooltip = { PlainTooltip { Text(stringResource(if (uiState.showCompassLines) R.string.tooltip_hide_compass_lines else R.string.tooltip_show_compass_lines)) } },
+                        state = rememberTooltipState()
+                    ) {
+                        Surface(
+                            onClick = onToggleCompassLines,
+                            shape = MaterialTheme.shapes.medium,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier
+                                .height(38.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Explore,
+                                    contentDescription = stringResource(if (uiState.showCompassLines) R.string.tooltip_hide_compass_lines else R.string.tooltip_show_compass_lines),
+                                    tint = if (uiState.showCompassLines) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -1746,7 +1793,9 @@ fun MapTipBanner(
 fun QiblaGridOverlayCanvas(
     modifier: Modifier = Modifier,
     isFullScreen: Boolean = false,
-    rotationAngle: Float = 0f
+    rotationAngle: Float = 0f,
+    fullscreenProgress: Float = 0f,
+    compassLinesProgress: Float = 1f
 ) {
     Canvas(modifier = modifier) {
         val width = size.width
@@ -1758,7 +1807,8 @@ fun QiblaGridOverlayCanvas(
         val radius = minOf(width, height) / 2f
         val maxDim = maxOf(width, height) * 2f
 
-        val drawContent = {
+        // 1. Stationary Grid Lines (Never rotate, unlabeled)
+        val drawStationaryGrid = {
             val step = 40.dp.toPx()
             val majorStrokeWidth = 0.75.dp.toPx()
             val minorStrokeWidth = 0.5.dp.toPx()
@@ -1808,38 +1858,76 @@ fun QiblaGridOverlayCanvas(
                 end = Offset(maxDim * 2f, cy),
                 strokeWidth = majorStrokeWidth
             )
-
-            if (isFullScreen) {
-                val textPaint = Paint().apply {
-                    color = android.graphics.Color.BLACK
-                    textSize = 32f
-                    isAntiAlias = true
-                    textAlign = Paint.Align.CENTER
-                    typeface = Typeface.DEFAULT_BOLD
-                }
-                val labelMargin = 36f
-                val labelRadius = minOf(cx, cy) - labelMargin
-
-                drawContext.canvas.nativeCanvas.drawText("N", cx, cy - labelRadius + 12f, textPaint)
-                drawContext.canvas.nativeCanvas.drawText("S", cx, cy + labelRadius + 12f, textPaint)
-                drawContext.canvas.nativeCanvas.drawText("W", cx - labelRadius, cy + 10f, textPaint)
-                drawContext.canvas.nativeCanvas.drawText("E", cx + labelRadius, cy + 10f, textPaint)
-            }
         }
 
-        val canvas = drawContext.canvas.nativeCanvas
-        val saveId = canvas.save()
-        canvas.rotate(rotationAngle, cx, cy)
-        try {
-            if (!isFullScreen) {
-                clipPath(Path().apply { addOval(Rect(center = Offset(cx, cy), radius = radius)) }) {
-                    drawContent()
-                }
-            } else {
-                drawContent()
+        if (!isFullScreen) {
+            clipPath(Path().apply { addOval(Rect(center = Offset(cx, cy), radius = radius)) }) {
+                drawStationaryGrid()
             }
-        } finally {
-            canvas.restoreToCount(saveId)
+        } else {
+            drawStationaryGrid()
+        }
+
+        // 2. Rotating Compass Lines & Labels (Rotated by rotationAngle, growing outward based on fullscreenProgress & compassLinesProgress)
+        val effectiveProgress = fullscreenProgress * compassLinesProgress
+        if (effectiveProgress > 0.001f) {
+            val canvas = drawContext.canvas.nativeCanvas
+            val saveId = canvas.save()
+            canvas.rotate(rotationAngle, cx, cy)
+            try {
+                val compassStrokeWidth = 1.0.dp.toPx() // Thicker than major grid lines (0.75.dp)
+                val compassColor = Color.Black.copy(alpha = 0.8f)
+                val currentLength = maxDim * effectiveProgress
+
+                // N-S line growing outward from center
+                drawLine(
+                    color = compassColor,
+                    start = Offset(cx, cy),
+                    end = Offset(cx, cy - currentLength),
+                    strokeWidth = compassStrokeWidth
+                )
+                drawLine(
+                    color = compassColor,
+                    start = Offset(cx, cy),
+                    end = Offset(cx, cy + currentLength),
+                    strokeWidth = compassStrokeWidth
+                )
+
+                // E-W line growing outward from center
+                drawLine(
+                    color = compassColor,
+                    start = Offset(cx, cy),
+                    end = Offset(cx - currentLength, cy),
+                    strokeWidth = compassStrokeWidth
+                )
+                drawLine(
+                    color = compassColor,
+                    start = Offset(cx, cy),
+                    end = Offset(cx + currentLength, cy),
+                    strokeWidth = compassStrokeWidth
+                )
+
+                // Compass Labels (N, S, W, E), fading in with effectiveProgress ("Leave the labels where they are though")
+                if (effectiveProgress > 0.1f) {
+                    val labelAlpha = ((effectiveProgress - 0.1f) / 0.9f).coerceIn(0f, 1f)
+                    val textPaint = Paint().apply {
+                        color = android.graphics.Color.argb((labelAlpha * 255).toInt(), 0, 0, 0)
+                        textSize = 32f
+                        isAntiAlias = true
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.DEFAULT_BOLD
+                    }
+                    val labelMargin = 36f
+                    val labelRadius = minOf(cx, cy) - labelMargin
+
+                    canvas.drawText("N", cx, cy - labelRadius + 12f, textPaint)
+                    canvas.drawText("S", cx, cy + labelRadius + 12f, textPaint)
+                    canvas.drawText("W", cx - labelRadius, cy + 10f, textPaint)
+                    canvas.drawText("E", cx + labelRadius, cy + 10f, textPaint)
+                }
+            } finally {
+                canvas.restoreToCount(saveId)
+            }
         }
     }
 }
