@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
                 QiblaScreen(
                     uiState = uiState,
                     onToggleMapMode = { viewModel.toggleAdvancedMapMode() },
+                    onToggleFullScreen = { viewModel.toggleFullScreenMapMode() },
                     onOpenLocationSettings = { viewModel.setShowLocationSettings(true) },
                     onReturnToCurrentLocation = { viewModel.returnToCurrentLocation() },
                     onMapCenterChanged = { lat, lon ->

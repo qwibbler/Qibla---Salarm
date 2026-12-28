@@ -90,6 +90,8 @@
     <string name="tooltip_rotate_cw">Rotate CW (+1°)</string>
     <string name="tooltip_map_style">Map Style (Tap to cycle, hold for menu)</string>
     <string name="tooltip_my_location">Return to current location</string>
+    <string name="tooltip_fullscreen">Full Screen Map</string>
+    <string name="tooltip_exit_fullscreen">Exit Full Screen</string>
 
     <string name="theme_section">Theme</string>
     <string name="theme_system">System Default</string>

@@ -80,6 +80,15 @@ object QiblaUtils {
         return diff
     }
 
+    /**
+     * Normalizes an angle in degrees to the range (-180, 180].
+     */
+    fun normalizeAngle180(angle: Float): Float {
+        var a = (angle + 180f) % 360f
+        if (a < 0f) a += 360f
+        return a - 180f
+    }
+
     fun getSavedCoordinates(context: Context): Pair<Double, Double>? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val latStr = prefs.getString(KEY_LATITUDE, null)
