@@ -90,9 +90,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
@@ -621,12 +625,12 @@ fun MainCompassContent(
                     AnimatedContent(
                         targetState = uiState.isAdvancedMapMode,
                         transitionSpec = {
-                            (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
-                                animationSpec = tween(300)
+                            (slideInVertically(animationSpec = tween(700)) { height -> if (targetState) height else -height } + fadeIn(
+                                animationSpec = tween(700)
                             ))
                                 .togetherWith(
-                                    slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
-                                        animationSpec = tween(300)
+                                    slideOutVertically(animationSpec = tween(700)) { height -> if (targetState) -height else height } + fadeOut(
+                                        animationSpec = tween(700)
                                     )
                                 )
                         },
@@ -649,12 +653,12 @@ fun MainCompassContent(
                     AnimatedContent(
                         targetState = uiState.isAdvancedMapMode,
                         transitionSpec = {
-                            (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
-                                animationSpec = tween(300)
+                            (slideInVertically(animationSpec = tween(700)) { height -> if (targetState) height else -height } + fadeIn(
+                                animationSpec = tween(700)
                             ))
                                 .togetherWith(
-                                    slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
-                                        animationSpec = tween(300)
+                                    slideOutVertically(animationSpec = tween(700)) { height -> if (targetState) -height else height } + fadeOut(
+                                        animationSpec = tween(700)
                                     )
                                 )
                         },
@@ -691,8 +695,8 @@ fun MainCompassContent(
                     AnimatedContent(
                         targetState = uiState.isAdvancedMapMode,
                         transitionSpec = {
-                            fadeIn(animationSpec = tween(300))
-                                .togetherWith(fadeOut(animationSpec = tween(300)))
+                            fadeIn(animationSpec = tween(700))
+                                .togetherWith(fadeOut(animationSpec = tween(700)))
                         },
                         modifier = Modifier.fillMaxSize(),
                         label = "LandscapeCompassTransition"
@@ -724,12 +728,12 @@ fun MainCompassContent(
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
                     transitionSpec = {
-                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
-                            animationSpec = tween(300)
+                        (slideInVertically(animationSpec = tween(700)) { height -> if (targetState) height else -height } + fadeIn(
+                            animationSpec = tween(700)
                         ))
                             .togetherWith(
-                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
-                                    animationSpec = tween(300)
+                                slideOutVertically(animationSpec = tween(700)) { height -> if (targetState) -height else height } + fadeOut(
+                                    animationSpec = tween(700)
                                 )
                             )
                     },
@@ -765,8 +769,8 @@ fun MainCompassContent(
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(300))
-                            .togetherWith(fadeOut(animationSpec = tween(300)))
+                        fadeIn(animationSpec = tween(700))
+                            .togetherWith(fadeOut(animationSpec = tween(700)))
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -799,12 +803,12 @@ fun MainCompassContent(
                 AnimatedContent(
                     targetState = uiState.isAdvancedMapMode,
                     transitionSpec = {
-                        (slideInVertically(animationSpec = tween(300)) { height -> if (targetState) height else -height } + fadeIn(
-                            animationSpec = tween(300)
+                        (slideInVertically(animationSpec = tween(700)) { height -> if (targetState) height else -height } + fadeIn(
+                            animationSpec = tween(700)
                         ))
                             .togetherWith(
-                                slideOutVertically(animationSpec = tween(300)) { height -> if (targetState) -height else height } + fadeOut(
-                                    animationSpec = tween(300)
+                                slideOutVertically(animationSpec = tween(700)) { height -> if (targetState) -height else height } + fadeOut(
+                                    animationSpec = tween(700)
                                 )
                             )
                     },
@@ -1070,24 +1074,25 @@ fun CompassMapWidget(
         label = "NeedleRotation"
     )
 
-    val mapSizeFraction by animateFloatAsState(
-        targetValue = if (uiState.isFullScreenMapMode) 1f else 0.6f,
-        animationSpec = tween(400),
-        label = "MapSizeFraction"
-    )
-    val needleScale by animateFloatAsState(
-        targetValue = if (uiState.isFullScreenMapMode) 0.5f else 1f,
-        animationSpec = tween(400),
-        label = "NeedleScale"
+    val fullscreenProgress by animateFloatAsState(
+        targetValue = if (uiState.isFullScreenMapMode) 1f else 0f,
+        animationSpec = tween(durationMillis = 1400),
+        label = "FullscreenProgress"
     )
 
+    val mapSizeFraction = 0.6f + 0.4f * fullscreenProgress
+    val cornerPercent = ((1f - fullscreenProgress) * 50f).toInt().coerceIn(0, 50)
+    val cardShape = RoundedCornerShape(percent = cornerPercent)
+    val cardElevation = 6.dp * (1f - fullscreenProgress)
+    val cardPadding = 8.dp * (1f - fullscreenProgress)
+
     Box(
-        modifier = modifier.padding(if (uiState.isFullScreenMapMode) 0.dp else 8.dp),
+        modifier = modifier.padding(cardPadding),
         contentAlignment = Alignment.Center
     ) {
         val bgAlpha by animateFloatAsState(
             targetValue = if (uiState.isFullScreenMapMode) 0f else 1f,
-            animationSpec = tween(300),
+            animationSpec = tween(1400),
             label = "BgAlpha"
         )
         if (bgAlpha > 0.01f) {
@@ -1102,18 +1107,23 @@ fun CompassMapWidget(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .rotate(animatedNeedleRotation),
-            contentAlignment = Alignment.Center
-        ) {
-            val primaryColor = MaterialTheme.colorScheme.primary
-            if (!uiState.isFullScreenMapMode) {
+        // ----------------------------------------------------
+        // LAYER 1: UNDER-CARD NEEDLE (Visible only at t = 0 / Phase 1)
+        // ----------------------------------------------------
+        val underCardAlpha = (1f - fullscreenProgress * 4f).coerceIn(0f, 1f)
+        if (underCardAlpha > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .rotate(animatedNeedleRotation)
+                    .alpha(underCardAlpha),
+                contentAlignment = Alignment.Center
+            ) {
+                val primaryColor = MaterialTheme.colorScheme.primary
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Image(
                         painter = painterResource(id = R.drawable.qibla_needle),
-                        contentDescription = "Qibla Needle Pointer",
+                        contentDescription = "Qibla Needle Pointer Under",
                         modifier = Modifier.fillMaxSize(),
                         colorFilter = ColorFilter.tint(primaryColor),
                         contentScale = ContentScale.Fit
@@ -1128,17 +1138,13 @@ fun CompassMapWidget(
             }
         }
 
-        val cardShape = if (uiState.isFullScreenMapMode) RoundedCornerShape(0.dp) else CircleShape
-        val cardModifier = if (uiState.isFullScreenMapMode) {
-            Modifier.fillMaxSize()
-        } else {
-            Modifier
-                .fillMaxSize(mapSizeFraction)
-                .aspectRatio(1f)
-        }
+        // ----------------------------------------------------
+        // CARD (Map View)
+        // ----------------------------------------------------
+        val cardModifier = Modifier.fillMaxSize(mapSizeFraction)
         Card(
             shape = cardShape,
-            elevation = CardDefaults.cardElevation(defaultElevation = if (uiState.isFullScreenMapMode) 0.dp else 6.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
             modifier = cardModifier
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -1191,46 +1197,130 @@ fun CompassMapWidget(
             }
         }
 
-        if (uiState.isFullScreenMapMode) {
-            val primaryColor = MaterialTheme.colorScheme.primary
+        // ----------------------------------------------------
+        // LAYER 2: OVER-CARD NEEDLE & QIBLA LINE (Visible on top during Phase 2 & 3)
+        // ----------------------------------------------------
+        if (fullscreenProgress > 0.001f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .rotate(animatedNeedleRotation),
+                    .rotate(animatedNeedleRotation)
+                    .drawWithContent {
+                        val progress = fullscreenProgress
+                        if (progress < 0.99f) {
+                            val cardWidth = size.width * mapSizeFraction
+                            val cardHeight = size.height * mapSizeFraction
+                            val hideWidth = cardWidth * (1f - progress)
+                            val hideHeight = cardHeight * (1f - progress)
+                            val hLeft = (size.width - hideWidth) / 2f
+                            val hTop = (size.height - hideHeight) / 2f
+                            val hideRect = Rect(hLeft, hTop, hLeft + hideWidth, hTop + hideHeight)
+                            val cornerRadius = (cardWidth / 2f) * cornerPercent / 50f
+                            val hideCornerRadius = cornerRadius * (1f - progress)
+
+                            if (hideWidth > 1f) {
+                                val hidePath = Path().apply {
+                                    addRoundRect(
+                                        RoundRect(
+                                            hideRect,
+                                            CornerRadius(hideCornerRadius, hideCornerRadius)
+                                        )
+                                    )
+                                }
+                                drawContext.canvas.save()
+                                drawContext.canvas.clipPath(hidePath, clipOp = ClipOp.Difference)
+                                drawContent()
+                                drawContext.canvas.restore()
+                            } else {
+                                drawContent()
+                            }
+                        } else {
+                            drawContent()
+                        }
+                    },
                 contentAlignment = Alignment.Center
             ) {
+                val primaryColor = MaterialTheme.colorScheme.primary
+
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cx = size.width / 2f
                     val cy = size.height / 2f
 
-                    val labelMargin = 36f
-                    val labelRadius = minOf(cx, cy) - labelMargin
-                    val triangleWidth = 20.dp.toPx() * needleScale
-                    val triangleHeight = 28.dp.toPx() * needleScale
+                    val canvasScale = minOf(size.width / 3800f, size.height / 3800f)
+                    val offsetX = (size.width - 3800f * canvasScale) / 2f
+                    val offsetY = (size.height - 3800f * canvasScale) / 2f
 
-                    val tipY = cy - labelRadius
-                    val baseY = tipY + triangleHeight
+                    fun transform(x: Float, y: Float): Offset {
+                        val pivotX = 1900f
+                        val pivotY = 3341.5f
+                        val scaleX = 0.8f
+                        val scaleY = 0.6f
+                        val translateY = -1441.5f
+
+                        val x1 = (x - pivotX) * scaleX + pivotX
+                        val y1 = (y - pivotY) * scaleY + pivotY + translateY
+                        return Offset(x1 * canvasScale + offsetX, y1 * canvasScale + offsetY)
+                    }
+
+                    // 1. Qibla Line connecting circle center to needle base
+                    val scale = 1.0f - 0.75f * fullscreenProgress
+                    val p1x = 1900f
+                    val p1y = 158.6f // Tip
+
+                    val p3x = 1900f
+                    val p3y = 3341.5f
+                    val p3xCurr = p1x + (p3x - p1x) * scale
+                    val p3yCurr = p1y + (p3y - p1y) * scale
+                    val pt3 = transform(p3xCurr, p3yCurr)
 
                     val lineStart = Offset(cx, cy)
-                    val lineEnd = Offset(cx, baseY)
-
                     val lineStrokeWidth = 1.25.dp.toPx()
                     val lineColor = Color.Black.copy(alpha = 0.75f)
 
                     drawLine(
                         color = lineColor,
                         start = lineStart,
-                        end = lineEnd,
+                        end = pt3,
                         strokeWidth = lineStrokeWidth
                     )
 
-                    val path = Path().apply {
-                        moveTo(cx, tipY)
-                        lineTo(cx - triangleWidth / 2f, baseY)
-                        lineTo(cx + triangleWidth / 2f, baseY)
+                    // 2. Morphing Needle Path
+                    val p2x = 1500.2f
+                    val p2y = 3641.4f
+                    val p2xCurr = p1x + (p2x - p1x) * scale
+                    val p2yCurr = p1y + (p2y - p1y) * scale
+
+                    val p4x = 2299.8f
+                    val p4y = 3641.4f
+                    val p4xCurr = p1x + (p4x - p1x) * scale
+                    val p4yCurr = p1y + (p4y - p1y) * scale
+
+                    val pt1 = transform(p1x, p1y)
+                    val pt2 = transform(p2xCurr, p2yCurr)
+                    val pt4 = transform(p4xCurr, p4yCurr)
+
+                    val needlePath = Path().apply {
+                        moveTo(pt1.x, pt1.y)
+                        lineTo(pt2.x, pt2.y)
+                        lineTo(pt3.x, pt3.y)
+                        lineTo(pt4.x, pt4.y)
                         close()
                     }
-                    drawPath(path, color = primaryColor)
+
+                    drawPath(needlePath, color = primaryColor)
+                }
+
+                // Kaaba icon fading out as needle morphs
+                val kaabaAlpha = (1f - fullscreenProgress * 2f).coerceIn(0f, 1f)
+                if (kaabaAlpha > 0.01f) {
+                    Image(
+                        painter = painterResource(id = R.drawable.qibla_kaaba),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .alpha(kaabaAlpha),
+                        contentScale = ContentScale.Fit
+                    )
                 }
             }
         }
